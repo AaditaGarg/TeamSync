@@ -1,0 +1,13 @@
+# Render Blueprint — Free Static Site for TeamSync React Frontend
+# Render Dashboard -> New -> Blueprint -> Connect AaditaGarg/TeamSync
+services:
+  - type: web
+    name: teamsync-app
+    runtime: static
+    rootDir: code
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
