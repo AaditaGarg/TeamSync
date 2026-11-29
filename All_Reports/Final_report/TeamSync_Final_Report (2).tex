@@ -1,0 +1,1197 @@
+\documentclass[12pt,a4paper]{article}
+% ------------------------------------------------------------------
+%  TeamSync -- Final Project Report (UCS503P Software Engineering)
+%  Compile: pdflatex TeamSync_Final_Report.tex   (run twice for the TOC)
+%  Figures are read from ./fig/
+% ------------------------------------------------------------------
+\usepackage[margin=1in,headheight=15pt]{geometry}
+\usepackage{lmodern}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{fig/}{./}}
+\definecolor{navy}{RGB}{31,42,68}
+\definecolor{teal}{RGB}{20,150,140}
+\definecolor{soft}{RGB}{236,244,244}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.8em}{}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\lstset{basicstyle=\ttfamily\footnotesize,frame=single,breaklines=true,columns=fullflexible}
+\setlength{\parskip}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small TeamSync -- Final Project Report}
+\rhead{\small UCS503P Software Engineering}
+\cfoot{\thepage}
+
+% ---------- use case template ----------
+\newcommand{\uctemplate}[8]{%
+\begin{table}[H]\centering\small
+\caption{#1}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.2cm} Y}
+\toprule
+Primary actor & #2\\ Goal & #3\\ Preconditions & #4\\ Trigger & #5\\
+Main flow & #6\\ Alternative flow & #7\\ Postconditions & #8\\
+\bottomrule
+\end{tabularx}\end{table}}
+
+% ---------- story card ----------
+\newcommand{\storycard}[5]{%
+\noindent\fcolorbox{teal}{soft}{\begin{minipage}[t]{0.465\textwidth}\small
+\textbf{#1} \hfill \textit{Priority: #2}\\[1pt]
+\textit{Actor:} #3\\[2pt]
+#4\\[3pt]
+\textbf{Acceptance criteria}
+\begin{itemize}[leftmargin=12pt,itemsep=0pt,topsep=1pt]#5\end{itemize}
+\end{minipage}}}
+
+\begin{document}
+
+% =========================== COVER ===========================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  \draw[line width=1pt] ([xshift=2cm,yshift=-2cm]current page.north west)
+        rectangle ([xshift=-2cm,yshift=2cm]current page.south east);
+\end{tikzpicture}%
+\begin{center}
+\vspace*{1.6cm}
+{\large A\par}\vspace{4pt}
+{\large Final Project Report submitted for\par}\vspace{4pt}
+{\Large\bfseries SOFTWARE ENGINEERING-UCS503P\par}\vspace{4pt}
+{\large by Batch: 3C32\par}\vspace{12pt}
+{\LARGE\bfseries\color{navy} TeamSync\par}\vspace{2pt}
+{\large Student Project \& Hackathon Collaboration Platform\par}
+\vspace{1.1cm}
+\begin{tabular}{p{5.2cm}p{4cm}}
+\textbf{Name of Student} & \textbf{Roll Number}\\[2pt]
+Vedika Gupta & 1024030437\\
+Ridhima Goel & 1024030466\\
+Aadita Garg  & 1024030461\\
+\end{tabular}
+\vspace{1.1cm}
+
+{\itshape Submitted to\par}\vspace{6pt}
+{\Large\bfseries Dr. Jeelani Asif\par}
+\vspace{1.1cm}
+\includegraphics[width=4.6cm]{logo.png}\par
+\vspace{1.3cm}
+{\bfseries DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING\par}\vspace{3pt}
+{\bfseries THAPAR INSTITUTE OF ENGINEERING AND TECHNOLOGY\par}\vspace{3pt}
+(Deemed to be University), Patiala, Punjab, India\par
+\vspace{10pt}
+{\bfseries July -- December 2026\par}
+\end{center}
+\end{titlepage}
+
+% ======================= FRONT MATTER ========================
+\pagenumbering{roman}
+\section*{Abstract}
+Students who want to build projects or take part in hackathons often need teammates with skills that
+are not available in their own friend circle or college. Today this search happens in scattered
+WhatsApp groups and Discord servers, usually a few days before a deadline, and there is no reliable
+way to check what a person has actually built.
+
+\textbf{TeamSync} is a full-stack web platform that connects students across colleges. Every
+student has a profile built from real GitHub work as well as self-reported skills. Team leaders post
+opportunities with open roles and required skills; the platform ranks candidates with a transparent,
+rule-based match score ($50\%$ skills, $20\%$ interests, $15\%$ role, $15\%$ availability) and explains
+every score in plain English. A skill-gap analyzer shows each team which required skills it is still
+missing and who could fill them. Applications, invitations, real-time chat, notifications and an
+administrator console complete the system.
+
+This report covers the whole project: the software bid and project overview, the analysis phase (use
+cases and templates, activity and swimlane diagrams, data flow diagrams, user stories and story
+cards), the design (architecture, ER, class, sequence, collaboration and deployment diagrams), the
+implementation (a TypeScript monorepo with a React client, an Express/Socket.IO API and MongoDB),
+testing, deployment, project management, team contributions, risks and future work.
+
+\vspace{0.6em}\noindent\textbf{Repository:} \url{https://github.com/AaditaGarg/TeamSync}
+
+\newpage\tableofcontents
+\newpage\listoffigures\listoftables
+\newpage\pagenumbering{arabic}
+
+% =================================================================
+\section{Project Selection Phase}
+% =================================================================
+\subsection{Software Bid}
+The software bid was prepared at the start of the semester to request allotment of the project. It
+records the team, the languages and environment we planned to use, the chosen project with our
+motivation and reasons, and a short feasibility analysis.
+
+\begin{table}[H]\centering\small
+\caption{Software bid summary}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{4cm} Y}
+\toprule
+Project title & TeamSync -- Student Project \& Hackathon Collaboration Platform\\
+Project category & Web application\\
+Course & UCS503P -- Software Engineering (BE Third Year)\\
+Team size & 3 members\\
+Process model & Iterative / Agile, with weekly reviews and working increments\\
+Supervisor & Dr. Jeelani Asif\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Team members and roles}
+\begin{tabularx}{\textwidth}{c l l Y}
+\toprule
+\textbf{S.No.} & \textbf{Roll No.} & \textbf{Name} & \textbf{Main responsibilities}\\\midrule
+1 & 1024030437 & Vedika Gupta & Project planning (Gantt chart), activity, swimlane and class diagrams, interactive prototype, frontend\\
+2 & 1024030466 & Ridhima Goel & Repository and documentation, use case and ER diagrams, sequence, collaboration and deployment diagrams, full-stack integration, CI/CD and deployment\\
+3 & 1024030461 & Aadita Garg & Ideation, research proposal, concept and idea presentations, data flow diagrams (Levels 0--2), frontend\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\subsubsection*{Programming languages and development environment}
+\begin{enumerate}
+\item \textbf{TypeScript / JavaScript (ES2022)} -- React for the frontend and Node.js with Express for the backend.
+\item \textbf{MongoDB} (with Mongoose) as the database, hosted on MongoDB Atlas.
+\item \textbf{HTML5 and CSS} (Tailwind CSS) for layout and styling.
+\end{enumerate}
+\textbf{Tools:} VS Code, Git and GitHub, Postman, Figma, LaTeX/Overleaf, Render for hosting, GitHub Actions and GitHub Pages.
+
+\subsubsection*{Project choice: TeamSync}
+\textbf{Motivation.} Students often have good project and hackathon ideas but struggle to find the right
+teammates outside their own friend circle or college. Team hunting happens in scattered chat groups,
+usually just before a deadline, and there is no easy way to check who really knows React, Flutter or
+machine learning, or who has built real projects.
+
+\textbf{Reason for choice.} We face this problem ourselves, so we understand the users well. The project
+covers the core topics of software engineering -- several user roles, authentication, search, rule-based
+matching, notifications and moderation -- while staying achievable in one semester. It also uses real
+external APIs (GitHub, Google sign-in, e-mail), which gives experience with third-party integration.
+
+\begin{table}[H]\centering\small
+\caption{Feasibility analysis}
+\begin{tabularx}{\textwidth}{>{\bfseries}l Y}
+\toprule
+Technical & Feasible. Every feature can be built with React, Node.js/Express and MongoDB, plus the free GitHub REST/GraphQL API. One language (TypeScript) is used across client, server and shared logic.\\
+Economic & Feasible. Only free and open-source tools are used. Hosting uses free tiers of Render and MongoDB Atlas, so development cost is close to zero.\\
+Operational & Feasible. The interface follows familiar patterns (profiles, search, chat), so students need no training.\\
+Schedule & Feasible. Work is split into five phases over 18 weeks with a working prototype by mid-semester (Section~\ref{sec:pm}).\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\subsubsection*{Development approach}
+We followed an iterative (Agile) approach. Requirements were written as user stories and prioritised;
+each iteration delivered a working increment that was reviewed by the team and the faculty. This suits
+the project because requirements changed after feedback, and it let us show working software early.
+
+% -----------------------------------------------------------------
+\subsection{Project Overview}
+\subsubsection*{Introduction}
+TeamSync is a web platform that connects students across colleges so that they can work together on
+software projects, hackathons and research ideas. Every student has a profile that shows their skills,
+interests, preferred roles and GitHub repositories, so that others can quickly see what they can build
+and what they have already built. Students can search for collaborators, post team requirements,
+apply to join teams and talk to their teammates -- all in one place.
+
+\subsubsection*{Higher-order goal}
+Make team formation \emph{fast, fair and evidence-based}: a student should be able to find a teammate
+who genuinely complements the team in minutes, see \emph{why} that person was suggested, and trust that
+the skills shown are backed by real work.
+
+\subsubsection*{Problem statement}
+\begin{itemize}
+\item \textbf{Fragmented discovery.} Teammates are found through scattered WhatsApp groups, Discord servers and personal contacts, mostly within one's own college.
+\item \textbf{No verified work signal.} Résumés and self-reported skills do not show real, linkable proof of what a student has built.
+\item \textbf{No cross-college visibility.} There is no common place for students of different colleges to find each other.
+\item \textbf{Time pressure.} Teams are formed in a rush just before deadlines and are often mismatched in skills or commitment; skill gaps are noticed too late.
+\end{itemize}
+
+\subsubsection*{Objectives}
+\begin{enumerate}
+\item Provide a single platform where students create skill-based profiles linked to their GitHub work.
+\item Help students discover collaborators from other colleges using search and filters.
+\item Let team leaders post hackathon/project opportunities and manage applications.
+\item Recommend suitable teammates with a simple, transparent, rule-based match score.
+\item Show the missing skills in a team so that balanced teams can be formed.
+\item Keep the platform safe through e-mail verification, reporting and admin moderation.
+\item Define measurable outcomes (time-to-first-match, cross-college match rate, connection-to-team conversion) and deploy on common web hosting.
+\end{enumerate}
+
+\begin{table}[H]\centering\small
+\caption{Key features (modules) of the system}
+\begin{tabularx}{\textwidth}{c >{\bfseries}p{3.3cm} Y}
+\toprule
+\textbf{S.No.} & \textbf{Module} & \textbf{Description}\\\midrule
+1 & Accounts & E-mail and password with a 6-digit e-mail OTP, ``Continue with Google'', password reset, lockout after 5 failed logins, 24-hour secure sessions\\
+2 & Verification & ``Verified Student'' badge for institutional e-mail domains managed by admins (e.g.\ \texttt{thapar.edu}, \texttt{*.ac.in})\\
+3 & Student profiles & Photo, college, branch, year, bio, headline, interests, preferred roles, availability, projects, achievements, completeness checklist\\
+4 & GitHub integration & Connect through GitHub OAuth or a username; all public repositories with languages, topics, stars and forks; up to 6 featured\\
+5 & Skills & About 150 catalogued skills with aliases; skills detected from GitHub appear as suggestions with evidence, to confirm or dismiss; proficiency levels\\
+6 & Smart matching & Rule-based score with a gauge, component bars, matched/missing skills and a readable reason\\
+7 & Discover & Find students across colleges, filtered by skill, interest, role, college, year and availability, ranked by match\\
+8 & Team finder & Post teams for hackathons, projects, research and competitions; admin approval; apply, accept/reject, invitations; auto-close when full and auto-expire after the deadline\\
+9 & Teams \& skill gap & Team page, members, leave/remove, team chat, and a skill-gap analyzer with coverage \%, missing skills and suggested students\\
+10 & Messaging & Connections, real-time 1:1 and team chat with read receipts and typing indicator; block and report\\
+11 & Notifications & Live in-app notifications for applications, decisions, invitations, connections, messages and 48-hour deadline reminders; optional e-mail\\
+12 & Administration & Statistics, post approval queue, reports (dismiss/remove/warn/ban), user management, skill catalogue, verified domains, audit log\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Users of the system}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{4.2cm} Y}
+\toprule
+Student (User / Team Member) & Creates a profile, searches for teams and collaborators, applies to teams and chats with teammates.\\
+Team Leader (also a Student) & Creates a team or posts an opportunity, reviews applications and manages team members.\\
+Administrator & Approves team posts, handles reports, manages users, the skill catalogue and verified domains.\\
+External systems & GitHub API (repositories and skills), Google OAuth (sign-in), e-mail service (OTP, resets, alerts).\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Technology stack}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.8cm} Y}
+\toprule
+Frontend & React 18, Vite 6, Tailwind CSS 4, TanStack Query, React Router 7, Framer Motion, Socket.IO client\\
+Backend & Node.js 22, Express 5, Mongoose 8, Socket.IO 4, zod, bcrypt, helmet, express-rate-limit\\
+Database & MongoDB Atlas (replica set, for multi-document transactions)\\
+Authentication \& APIs & Signed session cookies (JWT), Google OAuth 2.0 (PKCE), GitHub OAuth and GitHub GraphQL/REST, Brevo e-mail API\\
+Testing & Jest, Supertest, ts-jest; strict TypeScript type-checking\\
+Hosting \& CI/CD & Render (single web service via \texttt{render.yaml}), GitHub Actions, GitHub Pages\\
+Tools & VS Code, Git and GitHub, Postman, Figma, LaTeX\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\subsubsection*{Scope}
+\textbf{In scope (Version 1):} accounts and verification, student profiles, GitHub repository showcase and
+skill detection, search and filters, rule-based matching, team posts and applications, invitations,
+skill-gap analysis, one-to-one and team chat, notifications, reporting and admin moderation.
+
+\textbf{Future scope:} AI-based recommendations, group chat with file sharing, native Android/iOS apps,
+video meetings, and integration with hackathon listing websites.
+
+\subsubsection*{Expected outcomes}
+\begin{itemize}
+\item Students find suitable teammates across colleges in minutes instead of days.
+\item Team leaders build balanced teams by clearly seeing the missing skills.
+\item Profiles show real, verifiable project work through GitHub.
+\item A safe and moderated space for student collaboration.
+\end{itemize}
+
+% =================================================================
+\section{Analysis Phase}
+% =================================================================
+\subsection{Use Cases}
+A use case describes how an actor interacts with the system to achieve a goal. TeamSync has three
+actors: the \textbf{Student} (user / team member), the \textbf{Team Leader} (also a student) and the
+\textbf{Administrator}.
+
+\subsubsection{Use Case Diagram}
+\noindent\textit{The use case diagram is shown in Figure~\ref{fig:usecase} (Section~\ref{sec:artefacts}).}
+
+The system boundary contains fifteen use cases. The Student and the Team Leader share Register / Login,
+while the Administrator manages users, moderates content and monitors activity. The main relationships are:
+\begin{itemize}
+\item \textbf{$\langle\langle$include$\rangle\rangle$:} Register / Login includes Manage Profile; Apply to Join Team and Review Applications both include View Application Status; Communicate includes Receive Notifications.
+\item \textbf{$\langle\langle$extend$\rangle\rangle$:} Moderate Content and Collaborate on Project extend Receive Notifications -- a notification is sent only when such an event occurs.
+\end{itemize}
+
+\subsubsection{Use Case Templates}
+Each major use case is described with a standard template: primary actor, goal, preconditions,
+trigger, main flow, alternative flow and postconditions.
+
+\uctemplate{UC-01: Register / Login}{Student (User)}{Access the platform securely.}{User has opened the platform.}{User selects Register, Login or Continue with Google.}
+{1.~User enters registration or login details. 2.~System validates them (and sends a 6-digit OTP for a new account). 3.~System creates the account or authenticates the user. 4.~System starts a 24-hour session.}
+{Invalid details $\rightarrow$ error message and retry; 5 failed logins $\rightarrow$ account temporarily locked.}{User is registered or logged in.}
+
+\uctemplate{UC-02: Manage Profile}{Student (User)}{Maintain an up-to-date profile.}{User is logged in.}{User opens the profile section.}
+{1.~User enters profile details (skills, interests, roles, availability, GitHub). 2.~System validates the information. 3.~System saves the profile and updates the completeness checklist.}
+{Invalid or missing information is flagged for correction.}{Profile is updated and saved.}
+
+\uctemplate{UC-03: Search for Teams / Opportunities}{Student (User)}{Find suitable teams or opportunities.}{User is logged in.}{User enters search criteria.}
+{1.~User enters keywords and filters (skills, domain, role, college). 2.~System retrieves matching teams or students ranked by match score. 3.~User views the results. 4.~User opens a team to see details.}
+{No matching results $\rightarrow$ an appropriate message is shown.}{Matching teams/opportunities are displayed.}
+
+\uctemplate{UC-04: Apply to Join a Team}{Student (User)}{Request to join a team.}{User is logged in and an approved team post exists.}{User selects ``Apply''.}
+{1.~User views team details and match score. 2.~User submits an application with a role and optional message. 3.~System saves the application. 4.~System notifies the team leader.}
+{Duplicate application or closed post $\rightarrow$ request rejected with a message.}{Application is recorded with status \emph{pending}.}
+
+\uctemplate{UC-05: Create Team / Post Opportunity}{Team Leader (also a Student)}{Publish an opportunity to recruit members.}{Team leader is logged in.}{User selects ``Create post''.}
+{1.~User enters title, description, open roles, required skills, team size and deadline. 2.~System validates the information. 3.~System saves the post as \emph{pending}. 4.~Post becomes visible after admin approval.}
+{Invalid or incomplete details $\rightarrow$ user must correct them before submission.}{Team opportunity is created and awaits approval.}
+
+\uctemplate{UC-06: Review Applications}{Team Leader (also a Student)}{Select suitable applicants.}{Team leader is logged in and applications have been received.}{User opens the applications section.}
+{1.~System lists applications with match scores. 2.~Leader reviews profiles and messages. 3.~Leader accepts or rejects. 4.~System updates the status (and team, in a transaction). 5.~System notifies the applicant.}
+{Leader keeps the application pending; if the team is already full, accept fails.}{Status is accepted, rejected or pending; post auto-closes when full.}
+
+\uctemplate{UC-07: Communicate with Team}{Student / Team Member}{Exchange messages with team members.}{User is logged in and is connected to the person or is a team member.}{User opens a chat.}
+{1.~User views the conversation. 2.~User sends a message. 3.~System stores and delivers it in real time. 4.~Members can read and reply.}
+{Sending fails or the user is blocked $\rightarrow$ error message.}{Message is stored and visible to participants.}
+
+\uctemplate{UC-08: Manage Users and Moderate Content}{Administrator}{Keep the platform safe.}{Administrator is authenticated and authorised.}{Admin opens the moderation or management section.}
+{1.~Admin views pending posts, reports or users. 2.~Admin reviews the information. 3.~Admin approves, rejects, removes, warns or bans. 4.~System updates the status and records an audit entry.}
+{No action required $\rightarrow$ record unchanged.}{User/team/content status is updated.}
+
+\subsection{Activity Diagram and Swimlane Diagram}
+An activity diagram shows the flow of activities, including decisions, forks (parallel paths) and
+joins. A swimlane diagram also divides the activities into lanes, one for each actor, so that it is
+clear who performs each step.
+\noindent\textit{The activity diagram is shown in Figure~\ref{fig:activity} (Section~\ref{sec:artefacts}).}
+
+The flow starts when the user opens the platform and registers or logs in; invalid credentials send
+the user back to the login step. After login the user views or updates the profile. A fork then splits
+the flow into four parallel paths: (1) searching for collaborators, viewing team details and applying;
+(2) viewing team/hackathon opportunities; (3) creating a team and posting an opportunity; and
+(4) managing an existing team, where the leader accepts or rejects applications. All paths lead to
+``Update application status'', after which a notification is sent, the team communicates and the
+collaboration continues.
+
+\noindent\textit{The swimlane diagram is shown in Figure~\ref{fig:swim} (Section~\ref{sec:artefacts}).}
+
+The swimlane diagram has four lanes: Student, System, Team Leader and Administrator. The student
+registers, completes the profile, searches and applies; the system validates credentials, shows
+matching teams and saves the application. The system then notifies the team leader and, if moderation
+is required, the administrator. The team leader accepts or rejects the application and the administrator
+approves or rejects the team post. Finally the system updates the status, notifies the student and
+enables team communication and the shared workspace.
+
+\subsection{Data Flow Diagrams (DFDs)}
+A data flow diagram shows how data moves between external entities, processes and data stores.
+Processes are drawn as rounded boxes (a circle at Level~0), data stores as cylinders, external
+entities as shaded rectangles and data flows as arrows.
+
+\begin{table}[H]\centering\small
+\caption{External entities and data stores used in the DFDs}
+\begin{tabularx}{\textwidth}{Y Y}
+\toprule
+\textbf{External entities} & \textbf{Data stores}\\\midrule
+Student (User / Team Member / Team Leader) & D1 -- User Database\\
+Administrator (Moderator) & D2 -- Team/Opportunity Database\\
+GitHub API (external system) & D3 -- Repository Database\\
+Notification Service (e-mail / in-app) & D4 -- Message Database\\
+ & D5 -- Notification Database\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\subsubsection{DFD Level 0}
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{dfd0.jpg}
+\caption{DFD Level 0 (context diagram)}\end{figure}
+The context diagram shows the whole system as one process with four external entities. Students send
+registration/login details, profile information, search queries, team posts, applications, messages and
+collaboration requests, and receive authentication results, search results, recommended collaborators,
+opportunities, application status, messages and notifications. The administrator exchanges user reports,
+moderation actions, account status updates and activity logs. The system requests profile and repository
+details from the GitHub API, and sends notification requests to the Notification Service, which returns the
+delivery status.
+
+\subsubsection{DFD Level 1}
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{dfd1a.jpg}
+\caption{DFD Level 1}\end{figure}
+\begin{table}[H]\centering\small
+\caption{Level 1 processes}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{4cm} Y p{3.2cm}}
+\toprule
+\textbf{Process} & \textbf{Description} & \textbf{Data store}\\\midrule
+1.0 User Management \& Authentication & Registration, login, profile updates and account status changes made by the administrator & D1 User Database\\
+2.0 Search \& Team Management & Searching teams, creating team/hackathon posts, and handling applications and their status & D2 Team/Opportunity Database\\
+3.0 Profile \& GitHub Management & Updating profiles, linking the GitHub account and storing repository details & D3 Repository Database\\
+4.0 Messaging \& Notifications & Sending and storing messages and sending notifications through the Notification Service & D4 Message Database\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\subsubsection{DFD Level 2}
+\begin{table}[H]\centering\small
+\caption{Level 2 sub-processes}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.4cm} Y p{3.6cm}}
+\toprule
+\textbf{Process} & \textbf{Sub-processes} & \textbf{Stores / entities}\\\midrule
+1.0 User Management \& Authentication & 1.1 Register User, 1.2 Authenticate User, 1.3 Manage User Profile, 1.4 Manage Account Settings & D1, Administrator, Notification Service\\
+2.0 Search \& Team Management & 2.1 Search Collaborators \& Opportunities, 2.2 View Team Details, 2.3 Create Team Post, 2.4 Apply to Join Team, 2.5 Manage Applications & D2, Notification Service\\
+3.0 Profile \& GitHub Management & 3.1 Update Profile Information, 3.2 Manage Skills \& Interests, 3.3 Link/Manage GitHub Account, 3.4 Manage Repository Information & D1, D3, GitHub API, Notification Service\\
+4.0 Messaging \& Notifications & 4.1 Send Message, 4.2 View Messages, 4.3 Generate Notifications, 4.4 Send Notification & D4, D5, Notification Service\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=0.92\textwidth]{dfd2a.jpg}
+\caption{DFD Level 2 -- Process 1.0 User Management \& Authentication}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.92\textwidth]{dfd2b.jpg}
+\caption{DFD Level 2 -- Process 2.0 Search \& Team Management}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.92\textwidth]{dfd2c.jpg}
+\caption{DFD Level 2 -- Process 3.0 Profile \& GitHub Management}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.92\textwidth]{dfd2d.jpg}
+\caption{DFD Level 2 -- Process 4.0 Messaging \& Notifications}\end{figure}
+
+\subsection{User Stories and Story Cards}
+A user story describes a feature from the point of view of its user, in the form ``As a
+\textless type of user\textgreater, I want \textless goal\textgreater\ so that \textless benefit\textgreater.''
+Each story has a priority used to plan the iterations and acceptance criteria that say when it is done.
+
+\begin{table}[H]\centering\small
+\caption{User stories}
+\begin{tabularx}{\textwidth}{l p{2.6cm} p{2cm} Y l}
+\toprule
+\textbf{ID} & \textbf{Title} & \textbf{Actor} & \textbf{User story} & \textbf{Priority}\\\midrule
+US-01 & Register / Login & Student & As a student, I want to register and log in so that I can access all features. & High\\
+US-02 & Manage Profile & Student & As a student, I want to create and update my profile so that others can find and connect with me. & Medium\\
+US-03 & Search Teams / Opportunities & Student & As a student, I want to search and filter teams or opportunities so that I can find suitable collaborations. & Medium\\
+US-04 & Apply to Join a Team & Student & As a student, I want to apply to join a team so that I can work on a project or hackathon. & High\\
+US-05 & Create Team / Post & Team Leader & As a team leader, I want to post an opportunity so that I can find the right members. & High\\
+US-06 & Review Applications & Team Leader & As a team leader, I want to accept or reject applications so that I can select suitable members. & High\\
+US-07 & Manage Team & Team Leader & As a team leader, I want to view and remove members so that I can organise the collaboration. & Medium\\
+US-08 & Communicate with Team & Student / Member & As a student, I want to exchange messages with my team so that we can work together effectively. & Medium\\
+US-09 & Moderate Team Posts & Administrator & As an administrator, I want to approve or reject posts so that only appropriate content is visible. & High\\
+US-10 & Manage Users \& Reports & Administrator & As an administrator, I want to manage users and handle reports so that the platform stays safe. & High\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\subsubsection*{Story cards}
+Each story is written on a card with its ID, priority, actor, the story and its acceptance criteria.
+
+\storycard{US-01 Register / Login}{High}{Student}{I want to register and log in so that I can access all features.}
+{\item Sign-up needs a valid e-mail and a 6-digit OTP. \item Duplicate e-mails are rejected. \item 5 wrong passwords lock the account temporarily. \item Session lasts 24 h.}\hfill
+\storycard{US-02 Manage Profile}{Medium}{Student}{I want to create and update my profile so that others can find me.}
+{\item Skills, interests, roles and availability can be edited. \item Photo is compressed before upload. \item A completeness checklist is shown.}\\[6pt]
+\storycard{US-03 Search Teams / Opportunities}{Medium}{Student}{I want to search and filter so that I can find suitable collaborations.}
+{\item Filters: skill, interest, role, college, year, availability. \item Every result shows a match score. \item Empty results show a message.}\hfill
+\storycard{US-04 Apply to Join a Team}{High}{Student}{I want to apply to join a team so that I can collaborate.}
+{\item Only approved, open posts accept applications. \item A second application to the same post is rejected. \item The leader is notified.}\\[6pt]
+\storycard{US-05 Create Team / Post}{High}{Team Leader}{I want to post an opportunity so that I can find the right members.}
+{\item Title, roles, required skills, size and deadline are validated. \item New posts stay hidden until approved. \item Posts expire after the deadline.}\hfill
+\storycard{US-06 Review Applications}{High}{Team Leader}{I want to accept or reject applications so that I can choose members.}
+{\item Applicants are listed with match scores. \item Accepting adds the member and updates the skill gap. \item Post auto-closes when full; two accepts for the last slot cannot both succeed.}\\[6pt]
+\storycard{US-07 Manage Team}{Medium}{Team Leader}{I want to view and remove members so that I can organise the team.}
+{\item Leader can remove members; members can leave. \item Skill-gap coverage updates after changes.}\hfill
+\storycard{US-08 Communicate with Team}{Medium}{Student / Member}{I want to message my team so that we can work together.}
+{\item 1:1 chat needs an accepted connection. \item Team chat is created automatically. \item Blocked users cannot message.}\\[6pt]
+\storycard{US-09 Moderate Team Posts}{High}{Administrator}{I want to approve or reject posts so that content stays relevant.}
+{\item Pending posts appear in a queue. \item Approve makes the post visible; reject keeps it hidden. \item Each action is logged.}\hfill
+\storycard{US-10 Manage Users \& Reports}{High}{Administrator}{I want to handle reports and users so that the platform stays safe.}
+{\item Reports can be dismissed, removed, warned or banned. \item Banned users cannot log in and their posts are hidden. \item Admin pages are admin-only.}
+
+% =================================================================
+\section{Design Phase}
+% =================================================================
+\subsection{Proposed Solution and Core Workflow}
+TeamSync covers the full loop from sign-up to a working team (Figure~\ref{fig:workflow}). Matching
+only recommends; the final decision always stays with the student and the team leader.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+  box/.style={rectangle,draw=navy,line width=0.7pt,fill=soft,minimum width=3.3cm,minimum height=1.05cm,align=center,font=\footnotesize},
+  arr/.style={-{Stealth[length=2mm]},line width=0.8pt}]
+\node[box] (a) {\textbf{1. Sign up}\\ e-mail OTP / Google};
+\node[box,right=0.45cm of a] (b) {\textbf{2. Build profile}\\ skills, roles, GitHub};
+\node[box,right=0.45cm of b] (c) {\textbf{3. Post team}\\ roles, skills, deadline};
+\node[box,right=0.45cm of c] (d) {\textbf{4. Admin approval}\\ post becomes visible};
+\node[box,below=0.9cm of d] (e) {\textbf{5. Discover \& match}\\ ranked, explained};
+\node[box,left=0.45cm of e] (f) {\textbf{6. Apply / invite}\\ duplicate-safe};
+\node[box,left=0.45cm of f] (g) {\textbf{7. Accept}\\ transactional slot};
+\node[box,left=0.45cm of g] (h) {\textbf{8. Team workspace}\\ chat, skill gap};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+\draw[arr] (e)--(f); \draw[arr] (f)--(g); \draw[arr] (g)--(h);
+\end{tikzpicture}
+\caption{Core workflow from sign-up to a working team}\label{fig:workflow}\end{figure}
+
+\subsection{System Architecture}
+The application is a three-tier system organised as a TypeScript monorepo. One Render web service
+serves the REST API, the Socket.IO WebSocket server and the built React app from a single URL. The
+matching engine, skill-gap analyzer, skill extraction and validation schemas live in a shared package
+that runs both on the server and in the browser, so scores are always identical.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+  tier/.style={rectangle,draw=navy,line width=0.8pt,text width=4.1cm,minimum height=2.2cm,align=center,font=\footnotesize},
+  ext/.style={rectangle,draw=teal,line width=0.7pt,fill=soft,text width=3.3cm,minimum height=0.8cm,align=center,font=\footnotesize},
+  arr/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]},line width=0.8pt}]
+\node[tier,fill=teal!12] (c) {\textbf{Client tier}\\[2pt] React 18, Vite, Tailwind CSS 4\\ TanStack Query, React Router\\ Socket.IO client};
+\node[tier,fill=soft,right=1.1cm of c] (a) {\textbf{API tier}\\[2pt] Express 5 + Socket.IO 4\\ zod validation, helmet, rate limits\\ session cookie + role checks};
+\node[tier,fill=navy!8,right=1.1cm of a] (d) {\textbf{Data tier}\\[2pt] MongoDB Atlas\\ (replica set)\\ 26 collections, indexes};
+\node[ext,below=0.9cm of a] (s) {\textbf{packages/shared}\\ matching, skill gap, extraction, schemas};
+\node[ext,above=0.7cm of a,xshift=-2.4cm] (g) {GitHub OAuth + GraphQL/REST};
+\node[ext,above=0.7cm of a,xshift=2.4cm] (e) {Google OAuth, Brevo e-mail};
+\draw[arr] (c)--node[above,font=\tiny]{HTTPS / WSS}(a); \draw[arr] (a)--(d);
+\draw[arr] (a)--(g); \draw[arr] (a)--(e);
+\draw[-{Stealth[length=2mm]},dashed] (s)--(a); \draw[-{Stealth[length=2mm]},dashed] (s.west)-|(c.south);
+\end{tikzpicture}
+\caption{Three-tier architecture with the shared logic package}\label{fig:arch}\end{figure}
+
+\subsection{Entity--Relationship Diagram}
+\noindent\textit{The ER diagram is shown in Figure~\ref{fig:er} (Section~\ref{sec:artefacts}).}
+
+The ER diagram shows the main entities -- User, Profile Information, Admin, Listing, Task, Connection,
+GitHub API (external), Message, TeamWorkspace and Notification -- with their attributes and 1:1, 1:M
+and M:N cardinalities.
+
+\subsection{Database Design}
+The implementation refines the ER model into 26 MongoDB collections with indexes and constraints:
+\begin{table}[H]\centering\small
+\caption{MongoDB collections by area}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.3cm} Y}
+\toprule
+Identity \& security & User, Session, EmailToken, OAuthState, InstitutionDomain\\
+Profile & Profile, Avatar, UserSkill\\
+Catalogue & Skill, SkillCategory, Role, Interest\\
+GitHub & GithubAccount, Repository\\
+Teams & Opportunity, TeamMember, Application, TeamInvitation\\
+Social \& messaging & CollaborationRequest, Connection, Block, Conversation, Message\\
+Notifications \& moderation & Notification, Report, AdminAction\\
+\bottomrule
+\end{tabularx}\end{table}
+Examples of constraints enforced in the schema: avatar size at most 2\,MB, team size 2--12, slots
+per role 1--10, availability 0--60 hours per week, and a failed-login counter with a lock-until time.
+
+\subsection{Class Diagram}
+\noindent\textit{The class diagram is shown in Figure~\ref{fig:class} (Section~\ref{sec:artefacts}).}
+
+The class diagram models User, Profile, Project, ProjectMember, Hackathon, Task, Listing,
+TeamWorkspace, Discussion, Message, Admin, Connection, GitHubAPI and Notification with their attributes,
+operations and associations.
+
+\subsection{Sequence Diagram}
+\noindent\textit{The sequence diagram is shown in Figure~\ref{fig:seq} (Section~\ref{sec:artefacts}).}
+
+The sequence diagram traces six interactions across User, Admin, Frontend, Backend, Database, GitHub
+API and Notification Service: login/registration (with an \texttt{alt} fragment for invalid
+credentials), create project, add member, join hackathon, connect GitHub account and admin moderation.
+
+\subsection{Collaboration Diagram}
+\noindent\textit{The collaboration diagram is shown in Figure~\ref{fig:collab} (Section~\ref{sec:artefacts}).}
+
+The collaboration diagram shows the same messages organised around the linked objects, with nested
+numbering (1, 1.1, 1.1.1) and guard conditions.
+
+\subsection{Deployment Diagram}
+\noindent\textit{The deployment diagram is shown in Figure~\ref{fig:deploy} (Section~\ref{sec:artefacts}).}
+
+The deployment diagram maps artifacts to nodes: the client browser, the web/application host running
+the Node.js service, the database host, and the external GitHub and notification providers, connected
+over HTTPS/TCP.
+
+% =================================================================
+\section{Implementation}
+% =================================================================
+\subsection{From Prototype to Full-Stack Application}
+Implementation was done in two stages.
+\begin{enumerate}
+\item \textbf{Interactive prototype (September--October).} A React 19 + Vite single-page prototype with a
+seeded mock data layer demonstrated the full journey -- landing page, teammate matchmaker with score
+breakdown, hackathon listings, squads, a four-column Kanban board, chat and notifications -- and was used
+for the mid-semester evaluation and for early user feedback.
+\item \textbf{Full-stack application (November).} The prototype was replaced by a production-grade
+TypeScript monorepo with a real API, database, authentication, real-time messaging and automated tests.
+\end{enumerate}
+
+\begin{lstlisting}[caption={Repository structure (code/)},captionpos=b]
+code/
+  apps/api/            Express 5 + Mongoose + Socket.IO (TypeScript)
+    src/models/        MongoDB schemas, indexes, constraints (26 collections)
+    src/routes/        auth, profiles, github, skills, discover, opportunities,
+                       applications, social, admin, internal
+    src/services/      GitHub sync + skill detection, team/membership logic
+    src/lib/           auth/session, validation, e-mail, notifications, realtime
+    src/scripts/       seed, demo data, make-admin
+    src/tests/         integration tests (Jest + Supertest)
+  apps/web/            React 18 + Vite + Tailwind CSS 4 (23 pages)
+  packages/shared/     match engine, skill-gap analyzer, skill extraction,
+                       catalogue, zod schemas (+ unit tests)
+render.yaml            Render blueprint (single free web service)
+\end{lstlisting}
+The code base has about 13,300 lines of TypeScript across ten API route modules and 23 frontend pages.
+
+\subsection{Rule-Based Match Engine}
+Each component is a value between 0 and 1 and is weighted:
+\begin{equation}
+\text{Score} = 100\times\big(0.50\,S_{\text{skill}} + 0.20\,S_{\text{interest}} + 0.15\,S_{\text{role}} + 0.15\,S_{\text{avail}}\big)
+\end{equation}
+\begin{table}[H]\centering\small
+\caption{Match score components}
+\begin{tabularx}{\textwidth}{l c Y}
+\toprule
+\textbf{Component} & \textbf{Weight} & \textbf{How it is computed}\\\midrule
+Skills & 50\% & Required skills the candidate has (confirmed skills only) $\div$ required skills\\
+Interests & 20\% & Shared domains (AI/ML, web, fintech, \dots) $\div$ project domains\\
+Role & 15\% & 1 if the candidate wants one of the open roles, otherwise 0\\
+Availability & 15\% & Candidate hours per week $\div$ hours needed, capped at 1\\
+\bottomrule
+\end{tabularx}\end{table}
+\textbf{Fairness rule:} if one side has no data for a component (for example the post lists no
+domains), that component is excluded and the remaining weights are rescaled so they still sum to 1;
+the score therefore always stays in 0--100. Every result also returns matched and missing skills and a
+plain-English summary.
+
+\textbf{Worked example (from the unit tests).} A post needs five skills (Java, Spring Boot, React, MySQL,
+Docker), domains \{AI/ML, Web\}, role Backend and 10 h/week. A candidate has four of the five skills,
+interest Web, role Backend and 8 h/week:
+\[
+0.5(4/5) + 0.2(1/2) + 0.15(1) + 0.15(8/10) = 0.40 + 0.10 + 0.15 + 0.12 = 0.77 \;\Rightarrow\; \textbf{77\%}
+\]
+with the summary ``Matches 4 of 5 required skills \dots\ missing Docker''.
+
+\subsection{Team Skill-Gap Analyzer}
+Team skills are the union of the confirmed skills of the leader and members. For each required skill
+the analyzer records whether it is covered and by whom, and reports
+\[
+\text{Coverage} = \frac{\text{covered required skills}}{\text{required skills}}\times 100\%,
+\]
+the list of missing skills, and suggested students who could fill them. When nothing is missing it shows
+``Your team covers all required skills''.
+
+\subsection{GitHub Integration and Skill Detection}
+Students connect GitHub through OAuth (verified) or by username. The sync stores \emph{all} public
+repositories across pages with languages, topics, stars and forks, and refreshes every 24 hours or on
+demand. Skills are detected from languages, topics and dependency manifests (\texttt{package.json},
+\texttt{requirements.txt}, \texttt{pyproject.toml}, \texttt{pom.xml}, \texttt{build.gradle},
+\texttt{go.mod}, \texttt{Cargo.toml}, \texttt{pubspec.yaml}) and mapped to the catalogue through aliases
+(e.g.\ ``reactjs'' $\rightarrow$ React). Detected skills appear only as \emph{suggestions with evidence}
+(repository, signal and code share) that the student confirms or dismisses; manually added skills are
+never removed by a sync, and forks are ignored by default.
+
+\subsection{Team Lifecycle and Concurrency}
+A post moves through \emph{pending} $\rightarrow$ \emph{approved/visible} $\rightarrow$ \emph{closed}
+(full) or \emph{expired} (deadline passed). Applications are duplicate-safe. Accepting an application
+and adding the member run inside a MongoDB multi-document transaction, so when two accept requests race
+for the last open slot only one succeeds. Accepting automatically adds the member to the team chat and
+updates the skill gap; an hourly job sends 48-hour deadline reminders and expires old posts.
+
+\subsection{Security}
+\begin{itemize}
+\item Passwords hashed with bcrypt (cost 12); timing-safe comparison for unknown users.
+\item Account lockout after 5 failed logins; rate limiting on authentication and on the whole API.
+\item Sessions as signed, \texttt{httpOnly}, \texttt{SameSite=Lax} cookies valid for 24 hours.
+\item E-mail verification with a 6-digit OTP; single-use password reset links.
+\item Google OAuth 2.0 with PKCE; GitHub tokens stored encrypted (\texttt{TOKEN\_ENCRYPTION\_KEY}).
+\item helmet with a Content Security Policy; all input validated with zod schemas.
+\item Role checks on every admin route; blocking and reporting between users.
+\item Secrets set in the hosting dashboard and never committed (\texttt{.env.example} documents them).
+\end{itemize}
+
+\subsection{Frontend Pages}
+\begin{table}[H]\centering\small
+\caption{Main frontend pages}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+Public & Landing, Auth (sign-up, login, OTP, reset), Privacy and Terms, Not Found\\
+Profile & Dashboard, Profile, Edit Profile, Skills (with GitHub suggestions), Repositories, Settings\\
+Discovery & Discover (students ranked by match), Opportunities, Opportunity Detail, Opportunity Form\\
+Teams & Teams, Team Page, Skill Gap, Applications (mine), Manage Applications (leader)\\
+Social & Connections, Messages (1:1 and team chat), Notifications\\
+Administration & Admin console (stats, approvals, reports, users, catalogue, domains, audit log)\\
+\bottomrule
+\end{tabularx}\end{table}
+The UI supports dark and light themes, works from 360\,px wide screens upward, and has loading
+skeletons, empty states and error states.
+
+% =================================================================
+\section{Testing}
+% =================================================================
+\subsection{Test Strategy}
+\begin{itemize}
+\item \textbf{Unit tests} (\texttt{packages/shared}): match score and re-weighting, skill gap, every manifest parser and skill extraction.
+\item \textbf{Integration tests} (\texttt{apps/api}, Jest + Supertest against a MongoDB replica set): authentication, admin-only access, the full team flow, concurrency, messaging, notifications, moderation and discover filters; GitHub sync with the GitHub API mocked.
+\item \textbf{Static checks:} strict TypeScript type-checking across all three packages (\texttt{npm run typecheck}) and a production build (\texttt{npm run build}).
+\item \textbf{Manual testing:} end-to-end walkthroughs with seeded demo users (\texttt{npm run seed:demo}) on desktop and mobile widths.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{Automated test suites}
+\begin{tabularx}{\textwidth}{l l c Y}
+\toprule
+\textbf{Suite} & \textbf{Location} & \textbf{Tests} & \textbf{Covers}\\\midrule
+Matching \& skill gap & packages/shared & 11 & Weights, worked example, bounds, re-normalisation, duplicates, coverage\\
+Skill extraction & packages/shared & 12 & Manifest parsers, languages/frameworks/topics, forks, aliases, evidence\\
+API flow & apps/api & 11 & Auth, admin access, team flow, concurrency, chat, notifications, bans, filters\\
+GitHub sync & apps/api & 1 & Paginated sync of all repos; skills only suggested\\
+\midrule
+\textbf{Total} & & \textbf{35} & \\
+\bottomrule
+\end{tabularx}\end{table}
+
+\subsection{Test Results}
+The team executed 15 structured test cases on 29 November 2026 (Node.js 22, React 18, MongoDB); all 15
+are recorded as \textbf{Pass}. The shared-package Jest suite reports 23/23 unit tests passing. The full
+test cases, boundary value analysis and execution summary are in Section~\ref{sec:testcases}.
+
+% =================================================================
+\section{Deployment and Scalability}
+% =================================================================
+\begin{itemize}
+\item \textbf{Hosting.} \texttt{render.yaml} defines one free Render web service (Node 22, Singapore region)
+with root \texttt{code/}, build \texttt{npm ci --include=dev \&\& npm run build}, start \texttt{npm start}
+and health check \texttt{/api/health}. It serves the API, WebSockets and the React build from one URL.
+\item \textbf{Configuration.} Secrets (session secret, token-encryption key, cron secret) are generated
+by Render; database URI, OAuth keys and e-mail keys are entered in the dashboard and never committed.
+\item \textbf{Database.} MongoDB Atlas free cluster; a replica set is required for transactions.
+\item \textbf{Documentation site.} A GitHub Actions workflow publishes the \texttt{site/} portal to
+GitHub Pages on every push to \texttt{main}.
+\item \textbf{Scheduled work.} An internal \texttt{/api/internal/cron} endpoint, protected by a secret,
+runs the hourly reminder and expiry job when called by a scheduler.
+\item \textbf{Scalability.} The API is stateless apart from the database, uses indexed queries and
+compression, and serves static assets with long-lived caching. The shared package keeps scoring
+identical on client and server, and the API can be scaled out once Socket.IO uses a shared adapter.
+\end{itemize}
+
+% =================================================================
+\section{Project Management}\label{sec:pm}
+% =================================================================
+\subsection{Delivery Approach and Schedule}
+The project ran as five phases over 18 weeks, from 3 August to 4 December 2026, with a weekly review.
+Changes were made on the shared GitHub repository and reviewed by the team before merging.
+
+\begin{table}[H]\centering\small
+\caption{Project phases}
+\begin{tabularx}{\textwidth}{l l Y}
+\toprule
+\textbf{Phase} & \textbf{Period} & \textbf{Main deliverables}\\\midrule
+1. Proposal \& Research & 3--23 Aug & Ideation, problem statement, research proposal (LaTeX), concept presentation\\
+2. Planning \& System Design & 24 Aug--14 Sep & Repository setup, Gantt plan, use case, DFD L0--L2, activity and ER diagrams\\
+3. Prototype \& Mid-Sem & 1--20 Sep & Interactive prototype, mid-semester report and presentation, journals\\
+4. Detailed UML \& Implementation & 12 Oct--1 Nov & Class, swimlane, sequence, collaboration, deployment diagrams; docs portal; frontend rebuild\\
+5. Testing, Deployment \& Delivery & 2 Nov--4 Dec & Full-stack integration, automated tests, deployment, final report, presentation, demo\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\noindent\textit{The Gantt chart is shown in Figure~\ref{fig:gantt} (Section~\ref{sec:artefacts}).}
+
+
+\subsection{Scope and Delivery Status}
+\begin{table}[H]\centering\small
+\caption{Scope and delivery status}
+\begin{tabularx}{\textwidth}{Y p{4.2cm}}
+\toprule
+\textbf{Scope item} & \textbf{Status}\\\midrule
+Accounts: e-mail + OTP, Google sign-in, reset, lockout, sessions & Delivered\\
+Institutional-domain verification badge & Delivered\\
+Profiles, GitHub sync and skill suggestions with evidence & Delivered\\
+Rule-based match engine with explanations & Delivered; unit-tested\\
+Discover with filters & Delivered\\
+Team posts with admin approval, applications, invitations, auto-close and expiry & Delivered; integration-tested\\
+Transactional accept for the last slot & Delivered; concurrency-tested\\
+Skill-gap analyzer & Delivered\\
+Real-time 1:1 and team chat, block and report & Delivered\\
+In-app and e-mail notifications, deadline reminders & Delivered; e-mail needs a Brevo key\\
+Admin console with audit log & Delivered\\
+Hosted deployment on Render + MongoDB Atlas & Configured; needs secrets\\
+Pilot with students from several colleges & Planned\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\subsection{Risks and Mitigations}
+\begin{table}[H]\centering\small
+\caption{Main risks and mitigations}
+\begin{tabularx}{\textwidth}{p{4.8cm} Y}
+\toprule
+\textbf{Risk} & \textbf{Mitigation in the current version}\\\midrule
+Fake or unverifiable profiles & E-mail OTP, institutional-domain badge, GitHub evidence for skills\\
+Brute-force login attempts & bcrypt hashing, lockout after 5 failures, rate limiting\\
+Two leaders accept the last slot at once & Accept runs in a MongoDB transaction; only one succeeds\\
+Spam or inappropriate posts & Admin approval queue, reporting, warn/ban, audit log\\
+Harassment in chat & Messaging only between connections; block and report\\
+Leaked secrets & Secrets only in the hosting dashboard; encrypted GitHub tokens\\
+Free hosting sleeps on demo day & Wake the service before the demo; local run with seeded demo data as fallback\\
+\bottomrule
+\end{tabularx}\end{table}
+
+% =================================================================
+\section{Team Contributions}
+% =================================================================
+\begin{table}[H]\centering\small
+\caption{Team workstreams}
+\begin{tabularx}{\textwidth}{l l Y}
+\toprule
+\textbf{Member} & \textbf{Roll No.} & \textbf{Contribution}\\\midrule
+Vedika Gupta & 1024030437 & Gantt chart and project planning; activity, swimlane and class diagrams; interactive prototype; frontend development and UI\\[2pt]
+Ridhima Goel & 1024030466 & Repository setup and documentation; use case and ER diagrams; sequence, collaboration and deployment diagrams; documentation portal; full-stack integration, CI/CD and Render deployment; frontend\\[2pt]
+Aadita Garg & 1024030461 & Ideation; research proposal; concept and idea presentations; data flow diagrams (Levels 0, 1 and 2); frontend development and UI\\
+\bottomrule
+\end{tabularx}\end{table}
+
+% =================================================================
+\section{UML Diagrams, Gantt Chart and Test Cases}\label{sec:artefacts}
+This section brings together the eight UML diagrams, the project Gantt chart and the complete set of
+test cases. The data flow diagrams (structured analysis) are in Section~2.3.
+
+\subsection{UML Diagrams}
+\begin{table}[H]\centering\small
+\caption{The eight UML diagrams and their files in the repository}
+\begin{tabularx}{\textwidth}{c l Y l}
+\toprule
+\textbf{No.} & \textbf{Diagram} & \textbf{File (docs/Diagrams/)} & \textbf{Figure}\\\midrule
+1 & Use case diagram & Use Case Diagram.pdf & \ref{fig:usecase}\\
+2 & Activity diagram & Activity Diagram.pdf & \ref{fig:activity}\\
+3 & Swimlane diagram & Swinlane Diagram.pdf & \ref{fig:swim}\\
+4 & Entity--relationship diagram & ER diagram (2).pdf & \ref{fig:er}\\
+5 & Class diagram & Class\_Diagram.pdf & \ref{fig:class}\\
+6 & Sequence diagram & Sequence\_diagram.pdf & \ref{fig:seq}\\
+7 & Collaboration diagram & Collaboration\_Diagram\_1.pdf & \ref{fig:collab}\\
+8 & Deployment diagram & Deployment\_diagram.pdf & \ref{fig:deploy}\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\subsubsection{Use Case Diagram}
+Three actors (Student, Team Leader, Administrator) and fifteen use cases, with include and extend relationships (Section~2.1).
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{usecase.jpg}
+\caption{Use case diagram}\label{fig:usecase}\end{figure}
+\subsubsection{Activity Diagram}
+Register/login with a validity loop, profile update, then a fork into four parallel paths that join at ``Update application status'' (Section~2.2).
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\textwidth]{activity.jpg}
+\caption{Activity diagram}\label{fig:activity}\end{figure}
+\subsubsection{Swimlane Diagram}
+The same flow split into Student, System, Team Leader and Administrator lanes, showing who performs each step.
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{swim.jpg}
+\caption{Swimlane activity diagram}\label{fig:swim}\end{figure}
+\subsubsection{Entity--Relationship Diagram}
+Entities User, Profile Information, Admin, Listing, Task, Connection, GitHub API, Message, TeamWorkspace and Notification with their cardinalities; implemented as 26 MongoDB collections (Section~3.4).
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{er.jpg}
+\caption{Entity--relationship diagram}\label{fig:er}\end{figure}
+\subsubsection{Class Diagram}
+Classes with attributes, operations and associations for users, profiles, projects, hackathons, tasks, listings, workspaces, messages, connections and notifications.
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{class.jpg}
+\caption{UML class diagram}\label{fig:class}\end{figure}
+\subsubsection{Sequence Diagram}
+Login/registration (with an \texttt{alt} fragment), create project, add member, join hackathon, connect GitHub and admin moderation across seven lifelines.
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{seq.jpg}
+\caption{UML sequence diagram}\label{fig:seq}\end{figure}
+\subsubsection{Collaboration Diagram}
+The same interactions organised around linked objects, with nested message numbers and guard conditions.
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{collab.jpg}
+\caption{UML collaboration (communication) diagram}\label{fig:collab}\end{figure}
+\subsubsection{Deployment Diagram}
+Client browser, application host running the Node.js service, database host, and the external GitHub and notification providers over HTTPS/TCP.
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{deploy.jpg}
+\caption{UML deployment diagram}\label{fig:deploy}\end{figure}
+\subsection{Gantt Chart}
+The schedule runs from 3 August to 4 December 2026 in five phases and 30 tasks, with owners and progress for each task (file: \texttt{docs/TeamSync\_Gantt\_Chart.pdf}).
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{gantta.jpg}
+\caption{Project schedule (Gantt chart)}\label{fig:gantt}\end{figure}
+\subsection{Test Cases}\label{sec:testcases}
+\subsubsection{Testing strategy}
+\begin{table}[H]\centering\small
+\caption{White-box testing layers}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.4cm} Y p{2.4cm}}
+\toprule
+\textbf{Layer} & \textbf{Suite / coverage} & \textbf{Result}\\\midrule
+Unit (Jest, packages/shared) & matching.test.ts (11) and extraction.test.ts (12): branches of computeMatch(), weight re-normalisation, availability cap, duplicate skills, analyzeSkillGap(), and manifest parsers & 23 / 23 passing\\
+Integration \& concurrency (apps/api) & flow.test.ts (11) and github.test.ts (1): lockout, single-use reset tokens, admin guards, moderation, last-slot race via Promise.all, message privacy, paginated GitHub sync & 12 tests\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\noindent\textbf{Black-box testing -- equivalence partitioning:} valid vs.\ invalid/duplicate e-mails; confirmed vs.\ suggested skills; connected vs.\ unconnected users; pending vs.\ approved posts.
+
+\begin{table}[H]\centering\small
+\caption{Boundary value analysis}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3cm} Y Y}
+\toprule
+\textbf{Boundary} & \textbf{Values / edge conditions} & \textbf{Expected behaviour}\\\midrule
+Match score & 0\% (empty profile); 100\% cap even when candidate hours exceed required hours & Score stays within 0--100\%; availability capped\\
+Login lockout & 4 failed attempts (allowed) vs.\ 5 (locked) & Lockout triggers at the fifth failure\\
+Team capacity & 1 open spot, 2 concurrent accepts & Only one accept succeeds; post auto-closes\\
+Reset token & First vs.\ second use of the same token & First succeeds; reuse rejected\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\subsubsection{Structured test cases}
+\begin{table}[H]\centering\small
+\caption{TS-AUTH-001 -- Authentication}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Positive \;/\; High \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Register a new student account and sign in with valid credentials\\
+Preconditions & User is not registered. Database is reachable.\\
+Test data & E-mail: aarav@thapar.edu; Password: StrongPass@123; Name: Aarav Sharma\\
+Test steps & 1.~Open Register page. 2.~Enter name, e-mail and password. 3.~Submit the form. 4.~Sign in and reload /dashboard.\\
+Expected result & Account created (HTTP 201), session cookie set, dashboard loads the authenticated profile after reload.\\
+Actual result & Account created and authenticated session persisted on reload (flow.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-AUTH-002 -- Authentication}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Negative \;/\; High \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Reject duplicate registration and lock the account after repeated failed logins\\
+Preconditions & Account aarav@thapar.edu already exists.\\
+Test data & E-mail: aarav@thapar.edu; Wrong password: WrongPass!99; Attempts: 5\\
+Test steps & 1.~Register again with the existing e-mail. 2.~Log in with a wrong password 5 times in a row. 3.~Log in with the correct password during lockout.\\
+Expected result & Duplicate e-mail rejected (409 Conflict). Account temporarily locked after 5 failed attempts.\\
+Actual result & Duplicate rejected (409) and lockout triggered as expected (flow.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-AUTH-003 -- Authentication}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Boundary \;/\; High \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Allow a password-reset token to be used exactly once\\
+Preconditions & User requested a reset and received a valid one-time token.\\
+Test data & Token: \textless valid-reset-token\textgreater; New password: NewStrongPass@456\\
+Test steps & 1.~Open the reset link. 2.~Submit a new password. 3.~Reuse the same token a second time. 4.~Sign in with the new password.\\
+Expected result & First reset succeeds; reuse is rejected as invalid/expired. Login succeeds with the new password.\\
+Actual result & Single-use token enforced; reuse rejected (flow.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-GH-001 -- GitHub Sync}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Positive \;/\; High \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Sync public GitHub repositories and generate unconfirmed skill suggestions\\
+Preconditions & Student is signed in. GitHub handle has public repositories.\\
+Test data & Handle: demo-builder; 2 public repos (TypeScript, React, Docker)\\
+Test steps & 1.~Open the GitHub Repos page. 2.~Link handle / trigger sync. 3.~Check stored repositories. 4.~Check the Skills page for suggestions.\\
+Expected result & All public repos across pages stored; detected skills appear only as suggestions (not auto-confirmed).\\
+Actual result & All repos synced; skills shown as suggestions only (github.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-GH-002 -- GitHub Sync}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Positive (white-box) \;/\; Medium \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Canonicalise manual skill aliases to catalogue IDs\\
+Preconditions & Student signed in on Skills / Edit Profile; alias map loaded.\\
+Test data & Input skill: reactjs; expected ID: react\\
+Test steps & 1.~Open the Skills page. 2.~Add the skill using alias 'reactjs'. 3.~Save and reload the profile.\\
+Expected result & 'reactjs' normalised to 'react' without duplicate entries.\\
+Actual result & 'reactjs' canonicalised to 'react' (flow.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-GH-003 -- GitHub Extraction}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Positive (white-box) \;/\; Medium \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Parse multi-language dependency manifests accurately\\
+Preconditions & Jest runner executing the packages/shared extraction module.\\
+Test data & requirements.txt, pom.xml, build.gradle, pyproject.toml, go.mod, pubspec.yaml\\
+Test steps & 1.~Run npm test -w packages/shared. 2.~Execute the manifest parser suite. 3.~Check fork and stop-list filtering.\\
+Expected result & All 6 manifest formats yield the expected frameworks/libraries; forks and stop-listed topics ignored.\\
+Actual result & 12/12 extraction unit tests passed (extraction.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-MATCH-001 -- Match Engine}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Positive (white-box) \;/\; High \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Compute a deterministic match score and explanation\\
+Preconditions & computeMatch() called with candidate and opportunity requirements.\\
+Test data & Required: react, nodejs, mongodb, docker; Candidate: react, nodejs, mongodb\\
+Test steps & 1.~Call computeMatch() with 3 of 4 matching skills. 2.~Inspect score and summary string.\\
+Expected result & Score in [0,100]; summary ``Matches 3 of 4 required skills: React, Node.js, MongoDB $\cdot$ missing Docker.\\
+Actual result & Exact score and readable explanation returned (matching.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-MATCH-002 -- Match Engine}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Boundary (white-box) \;/\; High \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Cap the availability component at 100\% when the candidate offers extra hours\\
+Preconditions & Candidate weekly hours exceed required hours.\\
+Test data & Candidate: 30 h/week; Required: 10 h/week\\
+Test steps & 1.~Call computeMatch() with candidate hours > required hours. 2.~Check availability and total score.\\
+Expected result & Availability capped at 1.0; total score $\leq$ 100\%.\\
+Actual result & Availability capped at 1.0; total $\leq$ 100 (matching.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-MATCH-003 -- Match Engine}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Boundary (white-box) \;/\; Medium \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Re-normalise weights when optional requirement fields are missing\\
+Preconditions & Opportunity omits interests and hours/week.\\
+Test data & Skills: react, nodejs; Interests: none; Hours: null\\
+Test steps & 1.~Call computeMatch() with missing interests and hours. 2.~Inspect effectiveWeight values.\\
+Expected result & Missing components excluded; remaining weights re-normalise to sum to 1.0.\\
+Actual result & Weights re-normalised; no NaN or distortion (matching.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-GAP-001 -- Skill Gap Analyzer}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Positive (white-box) \;/\; High \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Calculate covered skills, missing skills and coverage for a team\\
+Preconditions & Team has confirmed member skills; opportunity lists required skills.\\
+Test data & Required: react, nodejs, mongodb, docker; Team covers: react, nodejs, mongodb\\
+Test steps & 1.~Open the Team Skill Gap page (or call analyzeSkillGap()). 2.~Inspect covered, missing and coverage \%.\\
+Expected result & Covered = 3, missing = docker, coverage = 75\%.\\
+Actual result & Skill gap and 75\% coverage calculated correctly (matching.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-OPP-001 -- Opportunities \& Moderation}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Positive \;/\; High \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Hold a new team post as pending until an admin approves it\\
+Preconditions & Student and admin accounts exist; student signed in.\\
+Test data & Title: Smart Campus Attendance; status flow pending $\rightarrow$ approved\\
+Test steps & 1.~Student creates a post. 2.~Another user checks the public Discover list. 3.~Admin approves the post. 4.~Reload the public list.\\
+Expected result & Post starts as pending (hidden publicly) and becomes visible after approval.\\
+Actual result & Hidden while pending; visible after approval (flow.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-APP-001 -- Applications}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Negative \;/\; High \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Prevent a duplicate application to the same opportunity\\
+Preconditions & Approved opportunity exists; student has applied once.\\
+Test data & Opportunity: \textless opp-1\textgreater; Applicant: \textless student-2\textgreater\\
+Test steps & 1.~Student applies to \textless opp-1\textgreater. 2.~Student applies again to the same post.\\
+Expected result & First application succeeds (201); second is rejected (409 Conflict).\\
+Actual result & Duplicate application blocked (flow.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-APP-002 -- Applications}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Boundary \;/\; High \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Handle concurrent accepts for the last open slot and auto-close the post\\
+Preconditions & 1 open spot and 2 pending applicants.\\
+Test data & Open spots: 1; concurrent accepts for applicants A and B\\
+Test steps & 1.~Trigger both accepts at the same time (Promise.all). 2.~Inspect team roster and post status.\\
+Expected result & Only one accept succeeds; post reaches capacity and auto-closes.\\
+Actual result & Only 1 concurrent accept succeeded; post auto-closed (flow.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-CHAT-001 -- Messaging \& Privacy}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Negative / Positive \;/\; High \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Block direct messages between unconnected users and allow team chat\\
+Preconditions & Users A and B not connected at first; later connect or join a team.\\
+Test data & Sender: User A; Recipient: User B\\
+Test steps & 1.~User A tries to message User B before connecting. 2.~Both connect / join the same team. 3.~Send a message in the conversation / team room.\\
+Expected result & Unconnected message rejected (403); connected / team message delivered.\\
+Actual result & Unconnected message blocked; team chat delivered (flow.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+\begin{table}[H]\centering\small
+\caption{TS-MOD-001 -- Admin \& Safety}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} Y}
+\toprule
+Type / Priority / Status & Negative \;/\; High \;/\; \textbf{\color{teal}PASS}\\
+Scenario & Hide posts and block login when a user is reported and banned\\
+Preconditions & User C has an approved post; admin signed in.\\
+Test data & Reported user: User C; action: ban\\
+Test steps & 1.~A student reports User C. 2.~Admin bans User C. 3.~Check public posts. 4.~Try to log in as User C.\\
+Expected result & User C's posts hidden and login blocked.\\
+Actual result & Posts hidden and banned login blocked (flow.test.ts).\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\subsubsection{Execution summary}
+\begin{table}[H]\centering\small
+\caption{Test execution summary (29 November 2026)}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{5.5cm} Y}
+\toprule
+Total test cases documented & 15\\
+Passed / Failed & 15 / 0\\
+Pass rate & 100\%\\
+Automated unit suite (packages/shared) & 23/23 passed (matching.test.ts + extraction.test.ts)\\
+Integration \& concurrency suite (apps/api) & 12 tests: auth, moderation, race conditions, privacy gates, GitHub sync\\
+Environment & Node.js 22, React 18, MongoDB; application version 1.0.0\\
+\bottomrule
+\end{tabularx}\end{table}
+
+% =================================================================
+
+
+% =================================================================
+\section{Evaluation Metrics}
+% =================================================================
+\begin{table}[H]\centering\small
+\caption{Evaluation metrics for the pilot}
+\begin{tabularx}{\textwidth}{l Y l}
+\toprule
+\textbf{Metric} & \textbf{Definition} & \textbf{Target}\\\midrule
+Time-to-first-match (TTM) & Time from posting to the first candidate above the relevance threshold & median $\leq$ 24 h\\
+Cross-college match rate & Share of matches between students of different colleges & maximise\\
+Connection-to-team conversion & Share of accepted requests that become a team & track\\
+Verification rate & Sign-ups with a verified institutional e-mail & track\\
+GitHub linkage rate & Profiles with a linked GitHub account & track\\
+Skill-gap closure & Average coverage \% of teams at the deadline & track\\
+User clarity & 1--5 rating of the matching flow & $\geq$ 4\\
+\bottomrule
+\end{tabularx}\end{table}
+These metrics will be measured in a pilot with 15--25 students from at least two colleges around an
+upcoming hackathon.
+
+% =================================================================
+\section{Limitations and Future Work}\label{sec:lim}
+% =================================================================
+\subsection*{Limitations}
+\begin{itemize}
+\item \textbf{Pilot pending.} The metrics above have not yet been measured with real users.
+\item \textbf{Hosted acceptance.} The live deployment needs its secrets configured and an end-to-end check, including restart persistence.
+\item \textbf{Scheduler.} The hourly reminder job needs an external scheduler (e.g.\ a GitHub Actions cron) to call the protected endpoint.
+\item \textbf{Single instance.} Real-time chat runs on one instance; horizontal scaling needs a shared Socket.IO adapter.
+\item \textbf{Rule-based matching.} Scores use fixed weights; they do not yet learn from which teams succeed.
+\end{itemize}
+\subsection*{Future work}
+\begin{itemize}
+\item AI-based recommendations that learn from accepted matches and team outcomes.
+\item Group chat with file sharing, video meetings and a shared task board for squads.
+\item Native Android/iOS apps.
+\item Integration with hackathon listing websites to import events automatically.
+\item Run the multi-college pilot and publish the measured metrics.
+\end{itemize}
+
+% =================================================================
+\section{Summary}
+% =================================================================
+TeamSync makes team formation fast, fair and evidence-based. Profiles are built from real GitHub work,
+every match score is explained component by component, teams can see exactly which skills they are
+missing, and the whole team lifecycle -- posting, approval, applications, acceptance and chat -- is
+handled in one place with moderation and security built in. The project moved from a proposal and a
+complete set of analysis and design models, through an interactive prototype, to a tested full-stack
+application ready for deployment. The pilot with real students and the items in Section~\ref{sec:lim} remain.
+
+% =================================================================
+\section*{References}
+\addcontentsline{toc}{section}{References}
+\begin{enumerate}[label={[\arabic*]}]
+\item TeamSync GitHub repository. \url{https://github.com/AaditaGarg/TeamSync}
+\item TeamSync research proposal, UCS503P, 2026 (\texttt{project-proposal/}).
+\item I.~Sommerville, \emph{Software Engineering}, 10th ed., Pearson, 2016.
+\item R.~S.~Pressman and B.~R.~Maxim, \emph{Software Engineering: A Practitioner's Approach}, 9th ed., McGraw-Hill, 2019.
+\item React documentation. \url{https://react.dev}
+\item Express documentation. \url{https://expressjs.com}
+\item MongoDB documentation -- Transactions. \url{https://www.mongodb.com/docs/manual/core/transactions/}
+\item Socket.IO documentation. \url{https://socket.io/docs/v4/}
+\item GitHub REST and GraphQL API documentation. \url{https://docs.github.com}
+\item Render Blueprint specification. \url{https://render.com/docs/blueprint-spec}
+\end{enumerate}
+
+\end{document}
