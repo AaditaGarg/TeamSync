@@ -1,413 +1,469 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import {
-  Sparkles,
   ArrowRight,
-  ShieldCheck,
-  Users,
-  FolderGit2,
-  Send,
+  BadgeCheck,
+  Briefcase,
   Check,
-  ChevronRight,
+  MessageSquare,
+  Radar,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  Users,
+  X,
+  Zap,
 } from "lucide-react";
-import { Card, Badge, Button, ProgressBar, Avatar, GithubIcon } from "./ui";
-import { currentUser, candidates, listings, pilotMetrics, colleges } from "../data/mockData";
+import { Button, Chip, MatchGauge, GithubIcon } from "./ui";
 
-export default function HomeView({ setView, onSendHandshake, sentHandshakes, onOpenNewListing }) {
-  const topCandidates = candidates.slice(0, 4);
-  const featuredListings = listings.slice(0, 3);
+const fade = {
+  initial: { opacity: 0, y: 18 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: "-60px" },
+  transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+};
+
+const demoCandidates = [
+  {
+    name: "Arjun M.",
+    college: "PEC Chandigarh",
+    skills: ["Java", "Spring Boot", "React", "MySQL"],
+    missing: ["Docker"],
+    score: 87,
+    color: "from-[#2dd4bf] to-[#8b7bff]",
+  },
+  {
+    name: "Sneha G.",
+    college: "Thapar Institute",
+    skills: ["React", "Docker", "MySQL"],
+    missing: ["Java", "Spring Boot"],
+    score: 64,
+    color: "from-[#f472b6] to-[#8b7bff]",
+  },
+  {
+    name: "Kabir S.",
+    college: "NIT Jalandhar",
+    skills: ["Java", "Spring Boot", "Docker", "React", "MySQL"],
+    missing: [],
+    score: 96,
+    color: "from-[#2dd4bf] to-[#34d399]",
+  },
+];
+
+function HeroDemo() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((x) => (x + 1) % demoCandidates.length), 3200);
+    return () => clearInterval(t);
+  }, []);
+  const c = demoCandidates[i];
+  const required = ["Java", "Spring Boot", "React", "MySQL", "Docker"];
 
   return (
-    <div className="space-y-20 pb-16">
-      {/* ================= HERO SECTION ================= */}
-      <section className="relative pt-6 sm:pt-12 pb-12 overflow-hidden">
-        {/* Ambient Glow Orbs */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-teal-500/10 blur-[130px] rounded-full pointer-events-none" />
-        <div className="absolute -top-10 right-10 w-72 h-72 bg-cyan-500/10 blur-[100px] rounded-full pointer-events-none" />
-
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10 text-center space-y-6">
-          {/* Announcement Pill */}
-          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-300 text-xs font-mono shadow-lg shadow-teal-950/40">
-            <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
-            <span>HackThapar 2026 & SIH Telemetry Active</span>
-            <span className="text-slate-500">•</span>
-            <span className="text-slate-400">v2.4 Prototype</span>
+    <div className="relative mx-auto w-full max-w-[460px]">
+      <div className="absolute -inset-8 rounded-[40px] bg-gradient-to-br from-primary/25 via-transparent to-accent/20 blur-3xl pointer-events-none" />
+      <motion.div
+        initial={{ opacity: 0, y: 24, rotate: -1 }}
+        animate={{ opacity: 1, y: 0, rotate: 0 }}
+        transition={{ duration: 0.8, delay: 0.2 }}
+        className="card-surface relative p-5"
+      >
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+              Team post · HackThapar 2026
+            </div>
+            <div className="mt-1 font-display text-lg font-semibold text-fg">
+              Smart Campus Attendance
+            </div>
           </div>
+          <span className="rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary">
+            2 spots
+          </span>
+        </div>
 
-          {/* Main Title */}
-          <h1 className="font-head text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.15] max-w-4xl mx-auto">
-            Cross-College Teammate Matchmaking,{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-300 via-teal-400 to-cyan-400">
-              Powered by Proof-of-Work.
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {required.map((s) => (
+            <Chip key={s} tone={c.skills.includes(s) ? "accent" : "warn"}>
+              {c.skills.includes(s) ? <Check className="size-3" /> : <X className="size-3" />}
+              {s}
+            </Chip>
+          ))}
+        </div>
+
+        <div className="my-4 h-px bg-line" />
+
+        <motion.div
+          key={c.name}
+          initial={{ opacity: 0, x: 16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.45 }}
+          className="flex items-center gap-4"
+        >
+          <div
+            className={`flex size-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${c.color} font-display font-semibold text-white`}
+          >
+            {c.name
+              .split(" ")
+              .map((p) => p[0])
+              .join("")}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 font-medium text-fg">
+              {c.name} <BadgeCheck className="size-4 text-primary" />
+            </div>
+            <div className="text-[12.5px] text-muted">
+              {c.college} · Backend developer · 10 h/week
+            </div>
+            <div className="mt-1.5 text-[12px] text-fg-2">
+              {c.missing.length === 0
+                ? "Covers every required skill"
+                : `Matches ${required.length - c.missing.length} of ${required.length} · missing ${c.missing.join(", ")}`}
+            </div>
+          </div>
+          <MatchGauge key={c.score} score={c.score} size={70} />
+        </motion.div>
+
+        <div className="mt-4 grid grid-cols-4 gap-2">
+          {[
+            ["Skills", 45, (required.length - c.missing.length) / required.length],
+            ["GitHub", 25, 0.95],
+            ["Domain", 20, 1],
+            ["Time", 10, 0.9],
+          ].map(([label, w, v]) => (
+            <div key={label} className="rounded-lg bg-surface-2 p-2">
+              <div className="text-[10.5px] text-muted">
+                {label} · {w}%
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
+                <motion.div
+                  key={`${c.name}${label}`}
+                  className="h-full rounded-full bg-primary"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${v * 100}%` }}
+                  transition={{ duration: 0.7 }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.6 }}
+        className="card-surface absolute -bottom-20 -left-8 hidden w-56 p-3.5 sm:block"
+      >
+        <div className="flex items-center gap-2 text-[12px] font-semibold text-fg">
+          <GithubIcon size={15} className="text-primary" /> 23 repos synced
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1">
+          {["TypeScript", "Docker", "PyTorch"].map((s) => (
+            <span
+              key={s}
+              className="rounded-md border border-dashed border-primary/40 px-1.5 py-0.5 text-[11px] text-primary"
+            >
+              + {s}
             </span>
-          </h1>
+          ))}
+        </div>
+        <div className="mt-1.5 text-[11px] text-muted">
+          Suggested skills — confirm to add
+        </div>
+      </motion.div>
 
-          {/* Subtitle */}
-          <p className="text-sm sm:text-base lg:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed font-normal">
-            Stop relying on chaotic chat groups and unverified claims. TeamSync pairs students across engineering colleges using
-            verifiable GitHub telemetry, complementary skill synergy, and mutual privacy handshakes.
-          </p>
+      <motion.div
+        initial={{ opacity: 0, y: -16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.8 }}
+        className="card-surface absolute -right-4 -top-8 hidden w-52 p-3.5 sm:block"
+      >
+        <div className="text-[12px] font-semibold text-fg">Team coverage</div>
+        <div className="mt-2 flex items-end gap-2">
+          <span className="font-display text-2xl font-semibold text-primary">80%</span>
+          <span className="pb-1 text-[11px] text-muted">missing: Docker</span>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3">
+          <div className="h-full w-4/5 rounded-full bg-primary" />
+        </div>
+      </motion.div>
+    </div>
+  );
+}
 
-          {/* Action CTAs */}
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-3">
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={() => setView("matchmaker")}
-              className="shadow-xl shadow-teal-500/25"
-            >
-              <Sparkles size={16} />
-              <span>Find Teammates</span>
-              <ArrowRight size={16} />
+const features = [
+  {
+    icon: GithubIcon,
+    title: "GitHub-backed profiles",
+    body: "Link GitHub and every public repo shows up — languages, topics, stars, forks. Proof of work, not just claims.",
+  },
+  {
+    icon: Sparkles,
+    title: "Skills you confirm",
+    body: "We read languages, frameworks and dependencies from your repos and suggest skills. Nothing counts until you confirm it.",
+  },
+  {
+    icon: Target,
+    title: "Transparent match score",
+    body: "One clear formula — skills, GitHub proof, domain and availability — with the exact reason behind every percentage.",
+  },
+  {
+    icon: Radar,
+    title: "Skill gap analyzer",
+    body: "See which required skills your team already covers, what is missing, and who across colleges can fill the gap.",
+  },
+  {
+    icon: MessageSquare,
+    title: "Real-time team chat",
+    body: "Message connections one-to-one and get a team room & Kanban sprint board the moment someone joins.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Verified & moderated",
+    body: "Institutional email badges (@thapar.edu), mutual handshake protocols, and moderated project posts keep the community genuine.",
+  },
+];
+
+export default function HomeView({ setView, onOpenNewListing }) {
+  return (
+    <div className="relative overflow-hidden">
+      {/* Ambient Background Glow + Grid */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px] glow" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px] bg-grid opacity-70" />
+
+      {/* ================= HERO SECTION ================= */}
+      <section className="relative z-10 mx-auto grid max-w-7xl items-center gap-16 px-4 pb-28 pt-10 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
+        <div>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 text-[12.5px] text-fg-2 backdrop-blur"
+          >
+            <span className="flex size-1.5 rounded-full bg-primary shadow-[0_0_10px_var(--primary)]" />
+            For hackathons, projects &amp; research — across every college
+          </motion.div>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.05, duration: 0.6 }}
+            className="mt-6 font-display text-[40px] font-semibold leading-[1.06] tracking-tight sm:text-5xl lg:text-[62px] text-fg"
+          >
+            Stop hunting in group chats.
+            <br />
+            <span className="text-gradient">Find teammates who fit.</span>
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.12, duration: 0.6 }}
+            className="mt-6 max-w-xl text-[16px] sm:text-[17px] leading-relaxed text-fg-2"
+          >
+            <strong>TeamSync</strong> matches students by real skills and GitHub work, shows
+            exactly why someone is a good fit, and tells your team which skills it is still missing.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="mt-9 flex flex-wrap items-center gap-3"
+          >
+            <Button size="lg" onClick={() => setView("matchmaker")}>
+              <Zap className="size-4" />
+              <span>Find teammates</span>
             </Button>
-
-            <Button
-              variant="secondary"
-              size="lg"
-              onClick={() => setView("projects")}
-            >
-              <FolderGit2 size={16} />
-              <span>Browse Hackathons</span>
+            <Button size="lg" variant="outline" onClick={() => setView("projects")}>
+              <span>Browse hackathons</span>
+              <ArrowRight className="size-4" />
             </Button>
+          </motion.div>
 
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => setView("tasks")}
-            >
-              <span>Squad Kanban</span>
-            </Button>
-          </div>
-
-          {/* Hero Interactive Telemetry Showcase Card */}
-          <div className="pt-8 max-w-3xl mx-auto">
-            <Card className="p-6 border-teal-500/30 bg-gradient-to-b from-[#0f1d2e]/90 to-[#0b121e]/90 shadow-2xl shadow-teal-950/60 backdrop-blur-xl text-left">
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
-                <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
-                  <span className="text-xs font-mono text-slate-400 ml-2">teamsync-heuristic-core // live</span>
-                </div>
-                <Badge variant="teal" size="xs">
-                  S(u, L) = 98% Synergy
-                </Badge>
-              </div>
-
-              <div className="py-4 grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
-                <div className="p-3 rounded-xl bg-slate-900/70 border border-white/5 space-y-1">
-                  <span className="text-[10px] text-slate-400 uppercase">Current User</span>
-                  <div className="font-bold text-white text-sm">{currentUser.name}</div>
-                  <div className="text-[11px] text-teal-300">{currentUser.role}</div>
-                  <div className="text-[10px] text-slate-400">@thapar.edu Verified</div>
-                </div>
-
-                <div className="p-3 rounded-xl bg-slate-900/70 border border-teal-500/30 space-y-1 relative">
-                  <span className="text-[10px] text-teal-300 uppercase font-bold flex items-center gap-1">
-                    <Sparkles size={11} />
-                    <span>Best Synergistic Match</span>
-                  </span>
-                  <div className="font-bold text-white text-sm">{candidates[0].name}</div>
-                  <div className="text-[11px] text-cyan-300">{candidates[0].role}</div>
-                  <div className="text-[10px] text-slate-400">{candidates[0].college.split(" ")[0]}</div>
-                </div>
-
-                <div className="p-3 rounded-xl bg-slate-900/70 border border-white/5 space-y-1">
-                  <span className="text-[10px] text-slate-400 uppercase">Mutual Handshake</span>
-                  <div className="font-bold text-emerald-400 text-sm">Squad Unlocked ✓</div>
-                  <div className="text-[11px] text-slate-300">HackThapar 2026</div>
-                  <div className="text-[10px] text-slate-400">Private Chat Enabled</div>
-                </div>
-              </div>
-
-              {/* Progress synergy meter */}
-              <div className="pt-2">
-                <ProgressBar value={98} label="Complementary Skill Vector & GitHub Commits Overlap" />
-              </div>
-            </Card>
+          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-muted">
+            <span className="flex items-center gap-1.5">
+              <Check className="size-4 text-primary" /> Institutional email verified
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Check className="size-4 text-primary" /> All public repos, no limits
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Check className="size-4 text-primary" /> Real-time Sprint Kanban
+            </span>
           </div>
         </div>
+
+        <HeroDemo />
       </section>
 
-      {/* ================= PARTNER COLLEGES NETWORK ================= */}
-      <section className="border-y border-white/[0.08] py-8 bg-[#0b121e]/60">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <p className="text-center text-xs font-mono uppercase tracking-widest text-slate-400 mb-6">
-            Connecting Verified Builders Across Institutional Campuses
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-slate-300 text-xs sm:text-sm font-head font-bold">
-            {colleges.map((col) => (
-              <div key={col} className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-900/60 border border-white/5">
-                <ShieldCheck size={14} className="text-teal-400" />
-                <span>{col}</span>
-              </div>
+      {/* ================= HOW IT WORKS ================= */}
+      <section id="how" className="relative z-10 border-y border-line bg-surface/40">
+        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+          <motion.div {...fade} className="max-w-2xl">
+            <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-primary">
+              How it works
+            </div>
+            <h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl text-fg">
+              From idea to a balanced team in three steps
+            </h2>
+          </motion.div>
+
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            {[
+              {
+                n: "01",
+                icon: Users,
+                t: "Build a profile that proves it",
+                b: "Add your college, roles and availability, link GitHub, and confirm the skills detected from your repositories.",
+              },
+              {
+                n: "02",
+                icon: Briefcase,
+                t: "Post or discover opportunities",
+                b: "Team leaders post hackathon and project needs. Students see every post ranked by how well they match.",
+              },
+              {
+                n: "03",
+                icon: Radar,
+                t: "Close the skill gap",
+                b: "Review applicants with match scores, see what your team still lacks, and invite the people who fill it.",
+              },
+            ].map((s, i) => (
+              <motion.div
+                key={s.n}
+                {...fade}
+                transition={{ ...fade.transition, delay: i * 0.08 }}
+                className="card-surface relative p-6"
+              >
+                <span className="absolute right-5 top-5 font-mono text-[13px] text-muted">
+                  {s.n}
+                </span>
+                <div className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                  <s.icon className="size-5" />
+                </div>
+                <h3 className="mt-5 font-display text-lg font-semibold text-fg">{s.t}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{s.b}</p>
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ================= 4-STEP HOW IT WORKS ================= */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
-          <span className="text-xs font-mono font-bold text-teal-400 uppercase tracking-widest">
-            Architecture Workflow
-          </span>
-          <h2 className="font-head text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            How TeamSync Solves Hackathon Formation
+      {/* ================= FEATURES GRID ================= */}
+      <section id="features" className="relative z-10 mx-auto max-w-7xl px-4 py-24 sm:px-6">
+        <motion.div {...fade} className="mx-auto max-w-2xl text-center">
+          <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-primary">
+            Features
+          </div>
+          <h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl text-fg">
+            Everything a team needs before the first commit
           </h2>
-          <p className="text-xs sm:text-sm text-slate-400">
-            A 4-stage deterministic workflow ensuring genuine skills, zero spam, and immediate sprint readiness.
-          </p>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {/* Step 1 */}
-          <Card className="p-6 space-y-4 hover:border-teal-500/40 transition-all">
-            <div className="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-400 font-head font-bold flex items-center justify-center text-sm border border-teal-500/30">
-              01
-            </div>
-            <h3 className="font-head text-base font-bold text-white">Institutional Identity</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Students authenticate via institution emails (e.g. <span className="font-mono text-teal-300">@thapar.edu</span>). No anonymous profiles or fake credentials.
-            </p>
-          </Card>
-
-          {/* Step 2 */}
-          <Card className="p-6 space-y-4 hover:border-teal-500/40 transition-all">
-            <div className="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-400 font-head font-bold flex items-center justify-center text-sm border border-cyan-500/30">
-              02
-            </div>
-            <h3 className="font-head text-base font-bold text-white">GitHub Proof-of-Work</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Telemetry engine extracts public commit frequency, repository stacks, and primary language tags directly via GitHub API v3.
-            </p>
-          </Card>
-
-          {/* Step 3 */}
-          <Card className="p-6 space-y-4 hover:border-teal-500/40 transition-all">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 font-head font-bold flex items-center justify-center text-sm border border-emerald-500/30">
-              03
-            </div>
-            <h3 className="font-head text-base font-bold text-white">Heuristic Matching</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Deterministic weighted algorithm computes synergy <span className="font-mono text-teal-300">S(u, L)</span> across complementary skills, domain alignment, and availability.
-            </p>
-          </Card>
-
-          {/* Step 4 */}
-          <Card className="p-6 space-y-4 hover:border-teal-500/40 transition-all">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 font-head font-bold flex items-center justify-center text-sm border border-amber-500/30">
-              04
-            </div>
-            <h3 className="font-head text-base font-bold text-white">Squad Collaboration</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Mutual handshakes unlock private in-app coordination messaging, task Kanban boards, and shared repository sprint milestones.
-            </p>
-          </Card>
-        </div>
-      </section>
-
-      {/* ================= FEATURED CANDIDATES SHOWCASE ================= */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-          <div className="space-y-1">
-            <span className="text-xs font-mono font-bold text-teal-400 uppercase tracking-widest">
-              Live Candidate Directory
-            </span>
-            <h2 className="font-head text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Featured Teammates Ready To Sprint
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-400">
-              Verified engineers with verified proof-of-work looking for hackathon squads.
-            </p>
-          </div>
-
-          <Button variant="secondary" size="sm" onClick={() => setView("matchmaker")}>
-            <span>View All Candidates</span>
-            <ChevronRight size={14} />
-          </Button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {topCandidates.map((cand) => {
-            const isSent = sentHandshakes.includes(cand.id);
-
-            return (
-              <Card key={cand.id} className="p-5 flex flex-col justify-between hover:border-teal-500/40 transition-all space-y-4">
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <Avatar user={cand} size={42} showVerified={true} />
-                    <Badge variant="teal" size="xs">
-                      {cand.synergyScore}% Match
-                    </Badge>
-                  </div>
-
-                  <h3 className="font-head text-base font-bold text-white mt-3 truncate">{cand.name}</h3>
-                  <p className="text-[11px] text-teal-300 font-mono truncate">{cand.role}</p>
-                  <p className="text-[10px] text-slate-400 truncate">{cand.college.split(" ")[0]}</p>
-
-                  <div className="flex flex-wrap gap-1 mt-3">
-                    {cand.techStack.slice(0, 3).map((t) => (
-                      <span key={t} className="px-1.5 py-0.5 rounded bg-slate-900 border border-white/5 text-[9px] font-mono text-slate-300">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                    <span className="flex items-center gap-1 text-slate-300">
-                      <GithubIcon size={12} className="text-teal-400" />
-                      <span>{cand.github.reposCount} repos</span>
-                    </span>
-                    <span className="text-emerald-400 font-bold">{cand.github.commitsLastYear}+ commits</span>
-                  </div>
-                </div>
-
-                <Button
-                  variant={isSent ? "outline" : "primary"}
-                  size="sm"
-                  className="w-full"
-                  onClick={() => onSendHandshake(cand.id, cand.name)}
-                  disabled={isSent}
-                >
-                  {isSent ? (
-                    <>
-                      <Check size={12} />
-                      <span>Connected</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send size={12} />
-                      <span>Connect</span>
-                    </>
-                  )}
-                </Button>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ================= FEATURED HACKATHONS ================= */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-          <div className="space-y-1">
-            <span className="text-xs font-mono font-bold text-teal-400 uppercase tracking-widest">
-              Open Opportunities
-            </span>
-            <h2 className="font-head text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Active Hackathon Listings
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-400">
-              Browse requirements posted by student leads or publish your own squad requirement.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <Button variant="primary" size="sm" onClick={onOpenNewListing}>
-              <span>+ Post Requirement</span>
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => setView("projects")}>
-              <span>All Listings</span>
-              <ChevronRight size={14} />
-            </Button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {featuredListings.map((listing) => (
-            <Card key={listing.id} className="p-6 flex flex-col justify-between hover:border-teal-500/40 transition-all space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-[10px] font-mono text-teal-400 font-bold uppercase tracking-wider">
-                    {listing.hackathon}
-                  </span>
-                  <Badge variant="emerald" size="xs">
-                    {listing.status}
-                  </Badge>
-                </div>
-
-                <h3 className="font-head text-base font-bold text-white leading-snug line-clamp-2">
-                  {listing.title}
-                </h3>
-
-                <p className="text-xs text-slate-300 line-clamp-2">
-                  {listing.description}
-                </p>
-
-                <div>
-                  <span className="text-[10px] font-mono text-slate-400 block mb-1">Roles Needed:</span>
-                  <div className="flex flex-wrap gap-1">
-                    {listing.rolesNeeded.map((r) => (
-                      <span key={r} className="px-2 py-0.5 rounded bg-teal-500/10 text-teal-300 border border-teal-500/20 text-[10px]">
-                        {r}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {features.map((f, i) => (
+            <motion.div
+              key={f.title}
+              {...fade}
+              transition={{ ...fade.transition, delay: (i % 3) * 0.06 }}
+              className="card-surface group p-6 transition hover:-translate-y-1 hover:border-line-strong"
+            >
+              <div className="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary/25 to-accent/20 text-fg transition group-hover:scale-105">
+                <f.icon className="size-5" />
               </div>
-
-              <div className="pt-3 border-t border-white/5 flex items-center justify-between text-xs">
-                <span className="text-[10px] font-mono text-slate-400 flex items-center gap-1">
-                  <Users size={12} className="text-teal-400" />
-                  <span>{listing.teamSize}</span>
-                </span>
-                <Button variant="outline" size="sm" onClick={() => setView("projects")}>
-                  <span>Details</span>
-                </Button>
-              </div>
-            </Card>
+              <h3 className="mt-5 font-display text-[17px] font-semibold text-fg">{f.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{f.body}</p>
+            </motion.div>
           ))}
         </div>
       </section>
 
-      {/* ================= TELEMETRY STATS BANNER ================= */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="rounded-3xl bg-gradient-to-r from-teal-950/70 via-[#0f1d2e] to-[#0c1626] border border-teal-500/30 p-8 sm:p-10 shadow-2xl">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
-            <div className="space-y-1">
-              <div className="font-head text-3xl sm:text-4xl font-extrabold text-white">{pilotMetrics.medianTTM}</div>
-              <div className="text-xs font-mono text-teal-300">Median Time-to-Match</div>
-              <div className="text-[10px] text-slate-400">&le; 24h SLA Satisfied</div>
+      {/* ================= THE MATCH SCORE BREAKDOWN ================= */}
+      <section id="matching" className="relative z-10 mx-auto max-w-7xl px-4 pb-24 sm:px-6">
+        <motion.div {...fade} className="card-surface overflow-hidden">
+          <div className="grid gap-10 p-8 sm:p-12 lg:grid-cols-2">
+            <div>
+              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-primary">
+                The match score
+              </div>
+              <h2 className="mt-3 font-display text-3xl font-semibold text-fg">
+                No black box. Just a formula you can check.
+              </h2>
+              <p className="mt-4 text-fg-2 leading-relaxed">
+                Every recommendation shows its score and the reason behind it — like{" "}
+                <em className="text-fg not-italic font-medium">
+                  “Matches 4 of 5 required skills: Java, Spring Boot, React, MySQL · missing Docker”
+                </em>
+                .
+              </p>
+              <div className="mt-8 rounded-2xl border border-line bg-bg/60 p-5 font-mono text-[13.5px] leading-7">
+                <span className="text-muted">score</span> ={" "}
+                <span className="text-primary">0.45</span> × skills
+                <br />
+                <span className="pl-[52px]">
+                  + <span className="text-accent">0.25</span> × github_activity
+                </span>
+                <br />
+                <span className="pl-[52px]">
+                  + <span className="text-[#a78bfa]">0.20</span> × domain_alignment
+                </span>
+                <br />
+                <span className="pl-[52px]">
+                  + <span className="text-warn">0.10</span> × availability
+                </span>
+              </div>
             </div>
 
-            <div className="space-y-1">
-              <div className="font-head text-3xl sm:text-4xl font-extrabold text-cyan-300">{pilotMetrics.crossCollegeRatio}</div>
-              <div className="text-xs font-mono text-cyan-300">Cross-College Ratio</div>
-              <div className="text-[10px] text-slate-400">Inter-institutional synergy</div>
-            </div>
-
-            <div className="space-y-1">
-              <div className="font-head text-3xl sm:text-4xl font-extrabold text-emerald-400">{pilotMetrics.verifiedTokens}</div>
-              <div className="text-xs font-mono text-emerald-300">Domain Auth Accuracy</div>
-              <div className="text-[10px] text-slate-400">@thapar.edu & partner emails</div>
-            </div>
-
-            <div className="space-y-1">
-              <div className="font-head text-3xl sm:text-4xl font-extrabold text-amber-300">{pilotMetrics.handshakeSuccessRate}</div>
-              <div className="text-xs font-mono text-amber-300">Handshake Conversion</div>
-              <div className="text-[10px] text-slate-400">Mutual consent unlocks</div>
+            <div className="flex flex-col justify-center gap-4">
+              {[
+                ["Skills", "Required skills you have ÷ required skills", "var(--primary)", 80],
+                ["GitHub Activity", "Verified public commits & active repos", "var(--accent)", 95],
+                ["Domain Alignment", "Shared hackathon tracks & interests", "#a78bfa", 85],
+                ["Availability", "Your hours ÷ hours needed (max 100%)", "var(--warn)", 90],
+              ].map(([t, d, c, v]) => (
+                <div key={t} className="rounded-xl border border-line bg-surface-2/60 p-4">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-fg">{t}</span>
+                    <span className="tabular-nums text-muted">{v}%</span>
+                  </div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3">
+                    <motion.div
+                      className="h-full rounded-full"
+                      style={{ background: c }}
+                      initial={{ width: 0 }}
+                      whileInView={{ width: `${v}%` }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.9 }}
+                    />
+                  </div>
+                  <div className="mt-1.5 text-[12px] text-muted">{d}</div>
+                </div>
+              ))}
             </div>
           </div>
-        </div>
+        </motion.div>
       </section>
 
-      {/* ================= BOTTOM CTA BANNER ================= */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 text-center space-y-6 pt-6">
-        <h2 className="font-head text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
-          Ready to build your next hackathon project?
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto">
-          Connect your GitHub activity, verify institutional credentials, and join an active sprint squad today.
-        </p>
-        <div className="flex items-center justify-center gap-3">
-          <Button variant="primary" size="md" onClick={() => setView("matchmaker")}>
-            <Sparkles size={15} />
-            <span>Launch Matchmaker</span>
-          </Button>
-          <Button variant="outline" size="md" onClick={() => setView("tasks")}>
-            <span>View Sprint Board</span>
-          </Button>
-        </div>
+      {/* ================= BOTTOM CTA ================= */}
+      <section className="relative z-10 mx-auto max-w-5xl px-4 pb-20 text-center sm:px-6">
+        <motion.div {...fade}>
+          <h2 className="font-display text-3xl font-semibold sm:text-5xl text-fg">
+            Your next team is already here.
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-fg-2">
+            Explore verified candidates, post your project requirement, or manage your sprint Kanban board right away.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Button size="lg" onClick={() => setView("matchmaker")}>
+              <span>Open Teammate Matchmaker</span>
+              <ArrowRight className="size-4" />
+            </Button>
+            <Button size="lg" variant="outline" onClick={onOpenNewListing}>
+              <span>Post a Requirement</span>
+            </Button>
+          </div>
+        </motion.div>
       </section>
     </div>
   );

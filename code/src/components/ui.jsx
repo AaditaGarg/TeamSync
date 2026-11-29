@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "framer-motion";
 import { X, CheckCircle2, AlertCircle } from "lucide-react";
 
 export function GithubIcon({ size = 16, className = "" }) {
@@ -20,10 +21,88 @@ export function GithubIcon({ size = 16, className = "" }) {
   );
 }
 
+/** Circular animated percentage gauge */
+export function MatchGauge({ score, size = 72, stroke = 7, label = "match", className = "" }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const strokeColor =
+    score >= 85 ? "var(--primary)" : score >= 70 ? "var(--accent)" : "var(--warn)";
+
+  return (
+    <div
+      className={`relative inline-flex shrink-0 items-center justify-center ${className}`}
+      style={{ width: size, height: size }}
+      role="img"
+      aria-label={`${score}% ${label}`}
+    >
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="var(--surface-3)"
+          strokeWidth={stroke}
+        />
+        <motion.circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          initial={{ strokeDashoffset: c }}
+          animate={{ strokeDashoffset: c * (1 - score / 100) }}
+          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+        <span className="font-display font-bold text-fg" style={{ fontSize: size * 0.27 }}>
+          {score}
+          <span style={{ fontSize: size * 0.15 }} className="text-muted">
+            %
+          </span>
+        </span>
+        {size >= 64 && (
+          <span className="mt-0.5 text-[9px] uppercase tracking-wider text-muted">{label}</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function Chip({ children, tone = "neutral", className = "" }) {
+  const tones = {
+    neutral: "bg-surface-2 text-fg-2 border-line",
+    accent: "bg-primary-soft text-primary border-primary/25",
+    primary: "bg-accent-soft text-accent border-accent/25",
+    warn: "bg-warn-soft text-warn border-warn/25",
+    danger: "bg-danger-soft text-danger border-danger/25",
+  };
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-medium ${
+        tones[tone] || tones.neutral
+      } ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
 export function Avatar({ user, size = 34, showVerified = false, className = "" }) {
   if (!user) return null;
   const tone = user.avatarTone || "#0d9488";
-  const initials = user.initials || user.name?.split(" ").map(w => w[0]).join("").slice(0, 2) || "TS";
+  const initials =
+    user.initials ||
+    user.name
+      ?.split(" ")
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 2) ||
+    "TS";
 
   return (
     <div className={`relative inline-flex shrink-0 ${className}`}>
@@ -32,7 +111,7 @@ export function Avatar({ user, size = 34, showVerified = false, className = "" }
         style={{
           width: size,
           height: size,
-          background: `linear-gradient(135deg, ${tone}, #093f3c)`,
+          background: `linear-gradient(135deg, ${tone}, #0f172a)`,
           fontSize: Math.max(11, Math.round(size * 0.38)),
         }}
         title={`${user.name} (${user.role || ""})`}
@@ -41,7 +120,7 @@ export function Avatar({ user, size = 34, showVerified = false, className = "" }
       </div>
       {showVerified && (
         <span
-          className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-teal-400 border-2 border-[#070b12] flex items-center justify-center text-[8px] text-slate-950 font-bold"
+          className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-primary border-2 border-bg flex items-center justify-center text-[8px] text-slate-950 font-bold"
           title="Institutional & GitHub Verified"
         >
           ✓
@@ -58,11 +137,11 @@ export function AvatarGroup({ users = [], max = 3, size = 30 }) {
   return (
     <div className="flex items-center -space-x-2.5">
       {visible.map((u, i) => (
-        <Avatar key={u.id || i} user={u} size={size} className="ring-2 ring-[#0f1826]" />
+        <Avatar key={u.id || i} user={u} size={size} className="ring-2 ring-surface" />
       ))}
       {remaining > 0 && (
         <div
-          className="flex items-center justify-center rounded-xl bg-slate-850 text-slate-300 font-mono text-xs font-semibold ring-2 ring-[#0f1826] border border-white/10"
+          className="flex items-center justify-center rounded-xl bg-surface-2 text-fg-2 font-mono text-xs font-semibold ring-2 ring-surface border border-line"
           style={{ width: size, height: size }}
         >
           +{remaining}
@@ -73,13 +152,13 @@ export function AvatarGroup({ users = [], max = 3, size = 30 }) {
 }
 
 const BADGE_VARIANTS = {
-  teal: "bg-teal-500/15 text-teal-300 border-teal-500/30",
-  emerald: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  cyan: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
-  amber: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  rose: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-  purple: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-  slate: "bg-slate-800/60 text-slate-300 border-slate-700/60",
+  teal: "bg-primary-soft text-primary border-primary/30",
+  emerald: "bg-primary-soft text-primary border-primary/30",
+  cyan: "bg-accent-soft text-accent border-accent/30",
+  amber: "bg-warn-soft text-warn border-warn/30",
+  rose: "bg-danger-soft text-danger border-danger/30",
+  purple: "bg-accent-soft text-accent border-accent/30",
+  slate: "bg-surface-2 text-muted border-line",
 };
 
 export function Badge({ children, variant = "teal", size = "sm", className = "" }) {
@@ -88,9 +167,7 @@ export function Badge({ children, variant = "teal", size = "sm", className = "" 
   const colorClass = BADGE_VARIANTS[variant] || BADGE_VARIANTS.teal;
 
   return (
-    <span className={`${baseClasses} ${sizeClasses} ${colorClass} ${className}`}>
-      {children}
-    </span>
+    <span className={`${baseClasses} ${sizeClasses} ${colorClass} ${className}`}>{children}</span>
   );
 }
 
@@ -98,8 +175,8 @@ export function Card({ children, className = "", hover = false, onClick }) {
   return (
     <div
       onClick={onClick}
-      className={`rounded-2xl bg-[#0f1826]/90 border border-white/[0.08] backdrop-blur-md transition-all duration-200 ${
-        hover ? "hover:border-teal-500/40 hover:bg-[#121c2d] hover:shadow-xl hover:shadow-teal-950/20 cursor-pointer" : ""
+      className={`card-surface transition-all duration-200 ${
+        hover ? "hover:border-line-strong hover:-translate-y-0.5 cursor-pointer" : ""
       } ${className}`}
     >
       {children}
@@ -107,26 +184,20 @@ export function Card({ children, className = "", hover = false, onClick }) {
   );
 }
 
-export function ProgressBar({ value = 0, max = 100, label, tone = "teal" }) {
+export function ProgressBar({ value = 0, max = 100, label }) {
   const percent = Math.min(100, Math.max(0, Math.round((value / max) * 100)));
-  const barGradient =
-    tone === "amber"
-      ? "from-amber-500 to-amber-300"
-      : tone === "rose"
-      ? "from-rose-500 to-rose-300"
-      : "from-teal-500 via-teal-400 to-cyan-400";
 
   return (
     <div className="w-full">
       {label && (
-        <div className="flex justify-between items-center text-xs text-slate-400 mb-1.5">
+        <div className="flex justify-between items-center text-xs text-muted mb-1.5">
           <span>{label}</span>
-          <span className="font-mono font-semibold text-slate-200">{percent}%</span>
+          <span className="font-mono font-semibold text-fg">{percent}%</span>
         </div>
       )}
-      <div className="h-2 w-full rounded-full bg-slate-800/80 overflow-hidden p-0.5 border border-white/5">
+      <div className="h-2 w-full rounded-full bg-surface-3 overflow-hidden">
         <div
-          className={`h-full rounded-full bg-gradient-to-r ${barGradient} transition-all duration-500 shadow-sm`}
+          className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all duration-500"
           style={{ width: `${percent}%` }}
         />
       </div>
@@ -144,7 +215,7 @@ export function Button({
   type = "button",
 }) {
   const base =
-    "inline-flex items-center justify-center font-medium rounded-xl transition-all duration-200 active:scale-[0.98] select-none gap-2";
+    "inline-flex items-center justify-center font-medium rounded-xl transition-all duration-200 active:scale-[0.98] select-none gap-2 cursor-pointer";
 
   const sizes = {
     sm: "px-3 py-1.5 text-xs font-semibold",
@@ -154,15 +225,14 @@ export function Button({
 
   const variants = {
     primary:
-      "bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-400 hover:to-teal-500 text-slate-950 font-bold shadow-lg shadow-teal-500/20 hover:shadow-teal-500/35 border border-teal-300/30",
+      "bg-primary hover:bg-primary-strong text-slate-950 font-bold shadow-lg shadow-primary/20",
     secondary:
-      "bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border border-teal-500/30 hover:border-teal-400/50",
+      "bg-primary-soft hover:bg-primary/20 text-primary border border-primary/30",
     outline:
-      "bg-slate-900/60 hover:bg-slate-800 text-slate-200 border border-white/10 hover:border-white/20",
+      "bg-surface hover:bg-surface-2 text-fg border border-line hover:border-line-strong",
     danger:
-      "bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30",
-    ghost:
-      "text-slate-400 hover:text-slate-200 hover:bg-white/5",
+      "bg-danger-soft hover:bg-danger/20 text-danger border border-danger/30",
+    ghost: "text-muted hover:text-fg hover:bg-surface-2",
   };
 
   return (
@@ -183,22 +253,25 @@ export function Modal({ isOpen, onClose, title, subtitle, children, maxWidth = "
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
+    >
       <div
-        className={`w-full ${maxWidth} bg-[#0f1826] border border-teal-500/30 rounded-2xl shadow-2xl shadow-teal-950/50 overflow-hidden flex flex-col max-h-[90vh]`}
+        className={`w-full ${maxWidth} bg-surface border border-line-strong rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4.5 border-b border-white/10 flex items-center justify-between bg-slate-900/60">
+        <div className="px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2/60">
           <div>
-            <h3 className="font-head text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-teal-400" />
+            <h3 className="font-display text-base sm:text-lg font-bold text-fg tracking-tight flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-primary" />
               {title}
             </h3>
-            {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+            {subtitle && <p className="text-xs text-muted mt-0.5">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-lg bg-surface-2 hover:bg-surface-3 text-muted hover:text-fg flex items-center justify-center transition-colors"
           >
             <X size={16} />
           </button>
@@ -214,16 +287,16 @@ export function Toast({ toast, onClose }) {
   const isError = toast.type === "error";
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900/95 border border-teal-500/40 text-slate-100 shadow-2xl shadow-teal-950/40 backdrop-blur-xl animate-bounce-subtle">
+    <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-surface border border-primary/40 text-fg shadow-2xl backdrop-blur-xl">
       {isError ? (
-        <AlertCircle size={18} className="text-rose-400 shrink-0" />
+        <AlertCircle size={18} className="text-danger shrink-0" />
       ) : (
-        <CheckCircle2 size={18} className="text-teal-400 shrink-0" />
+        <CheckCircle2 size={18} className="text-primary shrink-0" />
       )}
       <span className="text-xs sm:text-sm font-medium">{toast.message}</span>
       <button
         onClick={onClose}
-        className="ml-2 text-slate-400 hover:text-white p-1 rounded hover:bg-white/10"
+        className="ml-2 text-muted hover:text-fg p-1 rounded hover:bg-surface-2"
       >
         <X size={14} />
       </button>

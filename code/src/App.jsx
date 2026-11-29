@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import HomeView from "./components/HomeView";
@@ -23,6 +23,13 @@ import {
 
 export default function App() {
   const [view, setView] = useState("home");
+  const [theme, setTheme] = useState("dark");
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
 
   // Persistent application state
   const [listings, setListings] = useState(seedListings);
@@ -231,25 +238,27 @@ export default function App() {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#070b12] text-slate-100 font-sans selection:bg-teal-500/30 selection:text-teal-200">
+    <div className="min-h-screen flex flex-col bg-bg text-fg font-sans selection:bg-primary-soft">
       {/* Top Navbar */}
       <Navbar
         view={view}
         setView={setView}
         unreadCount={unreadCount}
         onOpenNewListing={() => setIsNewListingOpen(true)}
+        theme={theme}
+        toggleTheme={toggleTheme}
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
-        {view === "home" && (
+      {view === "home" ? (
+        <main className="flex-1 w-full">
           <HomeView
             setView={setView}
-            onSendHandshake={handleSendHandshake}
-            sentHandshakes={sentHandshakes}
             onOpenNewListing={() => setIsNewListingOpen(true)}
           />
-        )}
+        </main>
+      ) : (
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
 
         {view === "matchmaker" && (
           <MatchmakerView
@@ -305,7 +314,8 @@ export default function App() {
         )}
 
         {view === "about" && <AboutView />}
-      </main>
+        </main>
+      )}
 
       {/* Footer */}
       <Footer setView={setView} />

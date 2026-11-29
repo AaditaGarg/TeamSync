@@ -7,7 +7,7 @@ import {
   Zap,
   Search,
 } from "lucide-react";
-import { Card, Button, Avatar, GithubIcon } from "./ui";
+import { Card, Button, Avatar, GithubIcon, MatchGauge } from "./ui";
 import { candidates, colleges } from "../data/mockData";
 
 const ROLES = [
@@ -236,13 +236,8 @@ export default function MatchmakerView({ onSendHandshake, sentHandshakes }) {
                     </div>
                   </div>
 
-                  {/* Synergy Gauge */}
-                  <div className="flex flex-col items-end shrink-0">
-                    <div className="px-2.5 py-1 rounded-xl bg-teal-500/15 border border-teal-500/30 text-teal-300 font-head font-extrabold text-sm">
-                      {cand.synergyScore}%
-                    </div>
-                    <span className="text-[9px] font-mono text-slate-400 mt-0.5">Synergy</span>
-                  </div>
+                  {/* Animated Synergy Gauge */}
+                  <MatchGauge score={cand.synergyScore} size={58} stroke={5} label="match" />
                 </div>
 
                 {/* Bio */}
