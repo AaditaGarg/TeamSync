@@ -1,0 +1,326 @@
+\documentclass[11pt,a4paper]{article}
+% ------------------------------------------------------------------
+%  TeamSync -- Mid-Semester Prototype Report (UCS503P)
+%  Compile: pdflatex TeamSync_Prototype_Report.tex  (run twice)
+%  Images: logo.png, landing.jpg, squads.jpg, hackathons.jpg, chat.jpg
+%  (in a fig/ folder or next to this file)
+% ------------------------------------------------------------------
+\usepackage[margin=1in,headheight=14pt]{geometry}
+\usepackage{lmodern}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{fig/}{./}}
+\definecolor{navy}{RGB}{31,42,68}
+\definecolor{teal}{RGB}{20,150,140}
+\definecolor{violet}{RGB}{110,95,230}
+\definecolor{soft}{RGB}{236,244,244}
+\definecolor{okgreen}{RGB}{22,140,80}
+\definecolor{pending}{RGB}{200,120,20}
+
+% Chapter-style numbering like the reference report
+\renewcommand{\thesection}{\arabic{section}}
+\titleformat{\section}{\Large\bfseries\color{navy}}{Chapter \thesection:}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.8em}{}
+\setlist{itemsep=3pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.3}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small TeamSync -- Mid-Semester Prototype Report}
+\rhead{\small UCS503P Software Engineering}
+\cfoot{\thepage}
+
+\newcommand{\met}{\textcolor{okgreen}{\textbf{Met}}}
+\newcommand{\pend}{\textcolor{pending}{\textbf{Pending}}}
+
+\begin{document}
+
+% =========================== COVER ===========================
+\begin{titlepage}
+\centering
+{\large UCS503P -- Software Engineering Project\par}
+{\large Academic Year 2026--2027\par}
+\vspace{1.6cm}
+{\fontsize{30}{36}\selectfont\bfseries\color{navy} TeamSync\par}
+\vspace{6pt}
+{\Large Find Teammates Who Actually Fit\par}
+\vspace{6pt}
+{\large Cross-College Teammate Matching, Hackathon Listings and Squad Workspaces\par}
+\vspace{1.5cm}
+{\large\bfseries Submitted by:\par}\vspace{6pt}
+\begin{tabular}{ll}
+1024030461 & Aadita Garg\\
+1024030466 & Ridhima Goel\\
+1024030437 & Vedika Gupta\\
+\end{tabular}\par
+\vspace{4pt}
+B.E., Computer Engineering\par
+\vspace{1.1cm}
+{\large\bfseries Submitted to:\par}\vspace{4pt}
+{\Large Dr. Jeelani Asif\par}
+Department of Computer Science and Engineering\par
+\vspace{1.2cm}
+\includegraphics[width=4.2cm]{logo.png}\par
+\vspace{1cm}
+{\Large\bfseries Mid-Semester Prototype Report\par}
+\vspace{6pt}
+Computer Science and Engineering Department\par
+Thapar Institute of Engineering and Technology, Patiala\par
+\vspace{6pt}
+November 2026
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =================================================================
+\section{Introduction}
+% =================================================================
+\subsection{Background and Context}
+Hackathons and student projects increasingly need multidisciplinary teams: a machine-learning student
+may need a frontend developer, a UI/UX designer or a backend engineer. Very often the right person is
+studying at another college. Today students look for teammates in scattered WhatsApp groups, Discord
+servers and personal contacts, usually a few days before a deadline. There is no common place to see
+who has which skills, and no way to check whether those skills are real.
+
+\subsubsection{Problem Statement}
+Existing channels are either informal chat groups, which do not scale and carry no skill information,
+or generic professional networks, which are not built for student teams. Neither verifies what a
+student has actually built, neither suggests teammates whose skills \emph{complement} a team, and
+neither gives a formed team a place to plan and talk. \textbf{TeamSync} closes this gap with one
+platform. Students are matched by real skills and GitHub work, every match comes with a clear reason,
+teams can see which skills they are still missing, and formed teams (``squads'') get a shared
+workspace with a sprint board and chat.
+
+\subsection{Project Objectives}
+The prototype's objectives are:
+\begin{itemize}
+\item \textbf{Explainable teammate matching.} Rank candidates with a synergy score built from four
+      visible components -- skills, GitHub activity, domain interest and time availability -- so every
+      score can be explained.
+\item \textbf{Hackathon requirement listings.} Let teams post open roles and required tech stacks, and
+      let students browse, filter and apply.
+\item \textbf{Handshake before contact.} Open a chat only after both sides accept a connection request.
+\item \textbf{Squad workspaces.} Give each formed team sprint progress, milestones, members, a
+      repository link, a Kanban board and team chat.
+\item \textbf{Demonstrable end-to-end journey.} Show the full flow in a working, responsive web
+      prototype for the mid-semester evaluation.
+\end{itemize}
+
+% =================================================================
+\section{Methodology and Design}
+% =================================================================
+\subsection{System Architecture}
+\subsubsection{High-Level Design}
+The system is designed as a three-tier web application: a React client, a Node.js/Express API that
+handles authentication, profiles, listings, matching and messaging, and a MongoDB database. For the
+prototype stage, the API and database are represented by a seeded data layer inside the client, so the
+complete journey can be demonstrated without a server. Figure~\ref{fig:arch} shows the layout.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+  box/.style={rectangle,rounded corners=3pt,draw=navy,line width=0.7pt,text width=3.6cm,minimum height=1.55cm,align=center,font=\small},
+  arr/.style={-{Stealth[length=2mm]},line width=0.8pt}]
+\node[box,fill=teal!12] (c) {\textbf{Client web app}\\React 19, Vite,\\Tailwind CSS v4};
+\node[box,fill=soft,right=0.9cm of c] (m) {\textbf{Prototype data layer}\\seeded students, listings,\\squads, tasks, chat};
+\node[box,fill=violet!10,right=1.5cm of m] (a) {\textbf{Planned API}\\Node.js, Express,\\MongoDB};
+\node[box,fill=soft,below=0.7cm of m,text width=8.2cm,minimum height=1.0cm] (v) {\textbf{Views:} Home \textbullet{} Teammates \textbullet{} Hackathons \textbullet{} Squads \textbullet{} Kanban \textbullet{} Chat \textbullet{} Notifications \textbullet{} About};
+\draw[arr] (c)--(m); \draw[arr,dashed] (m)--node[above,font=\scriptsize]{next stage}(a);
+\draw[arr] (c.south) |- (v.west);
+\end{tikzpicture}
+\caption{Prototype architecture}\label{fig:arch}\end{figure}
+
+\subsubsection{Technical Stack}
+\begin{itemize}
+\item \textbf{Frontend:} React 19, Vite, Tailwind CSS v4, Framer Motion for animation, Lucide icons and
+      Recharts for charts; light and dark themes.
+\item \textbf{Data (prototype):} a seeded data module with student profiles from five colleges (Thapar,
+      PEC Chandigarh, NIT Jalandhar, IIIT Una, IIT Ropar), hackathon listings, squads, Kanban tasks,
+      chat messages and notifications.
+\item \textbf{Planned backend:} Node.js, Express.js REST API with WebSockets, JWT authentication with
+      institutional e-mail checks, MongoDB Atlas, GitHub REST API.
+\item \textbf{Quality and delivery:} Oxlint for static checks, Vite production build, GitHub for version
+      control, and a Render static-site configuration for hosting.
+\end{itemize}
+
+\subsection{Implementation Details}
+\subsubsection{Module 1: Teammate Matchmaker and Synergy Score}
+The Teammates view lists candidates as cards. Each card shows the student's college, role and weekly
+availability, a circular synergy gauge, the required skills they match or miss, and a breakdown of the
+score. The score is a weighted sum of four components:
+\[
+\text{Synergy} = 45\%\cdot\text{Skills} + 25\%\cdot\text{GitHub} + 20\%\cdot\text{Domain} + 10\%\cdot\text{Time}
+\]
+Each component is displayed as ``points earned out of its maximum'', so a student can see exactly why
+someone ranks where they do. On the landing page, for example, the candidate Sneha G.\ scores 64\% for
+the \emph{Smart Campus Attendance} post because she matches 3 of 5 required skills and is missing Java
+and Spring Boot. Candidates can be filtered by role, college and search text, and weight sliders show
+how the ranking would change with different priorities. A ``Send handshake'' button starts the
+connection.
+
+\subsubsection{Module 2: Hackathon Requirement Listings}
+The Hackathons view lists open team requirements, such as \emph{HealthPulse AI -- Agentic Hospital
+Triage Assistant} (HackThapar 2026) and \emph{ChainVote -- Decentralized Campus Governance}
+(ETHIndia 2026). Each card shows the event, a short description, roles needed, required tech stack,
+the posting student and college, current team size (e.g.\ 3/4 members), a status badge (Open or
+Filled) and an Apply button. Listings can be filtered by category (Healthcare \& AI, Web3 \&
+Governance, Smart City, Fintech, EdTech \& Productivity), searched by hackathon or role, and filtered by
+status. A ``Post Requirement'' button is always available in the top bar.
+
+\subsubsection{Module 3: Squad Workspaces and Kanban}
+Once a team is formed it becomes a squad. The Squads view shows each squad's event, project, sprint
+status (Sprint Active, In Progress, Code Freeze), sprint completion with tasks done and due date, the
+next milestone, the members with their roles and colleges, and links to the repository and team chat.
+The Kanban view tracks tasks across four columns: Backlog, In Progress, Review and Done.
+
+\subsubsection{Module 4: Handshake, Chat and Notifications}
+Incoming handshake requests appear in Notifications, where they can be accepted or declined. An
+accepted handshake unlocks a ``Handshake Verified'' coordination channel. The squad chat lists members
+and their online status, and shows a message history with timestamps and a message box.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+  st/.style={rectangle,rounded corners=3pt,draw=navy,line width=0.6pt,fill=soft,text width=2.35cm,minimum height=1.0cm,align=center,font=\small},
+  arr/.style={-{Stealth[length=2mm]},line width=0.7pt}]
+\node[st] (a) {1. Build profile};
+\node[st,right=0.4cm of a] (b) {2. Post or browse listing};
+\node[st,right=0.4cm of b] (c) {3. Ranked by synergy};
+\node[st,below=0.6cm of c] (d) {4. Handshake};
+\node[st,left=0.4cm of d] (e) {5. Chat unlocked};
+\node[st,left=0.4cm of e] (f) {6. Squad workspace};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e); \draw[arr] (e)--(f);
+\end{tikzpicture}
+\caption{User journey from profile to squad workspace}\label{fig:journey}\end{figure}
+
+% =================================================================
+\section{Results and Evaluation}
+% =================================================================
+\subsection{Testing Methodology}
+\begin{itemize}
+\item \textbf{Functional testing:} each view was walked through against the demo flow -- browsing
+      listings, filtering by category and status, searching, viewing score breakdowns, sending and
+      accepting handshakes, moving Kanban cards and using squad chat.
+\item \textbf{Responsive and theme testing:} the layout was checked at desktop and mobile widths and in
+      both light and dark themes.
+\item \textbf{Static checks:} Oxlint and the Vite production build are configured as project scripts
+      (\texttt{npm run lint}, \texttt{npm run build}).
+\item \textbf{Peer review:} team members reviewed each other's screens and the faculty mid-semester
+      feedback was recorded for the next iteration.
+\end{itemize}
+
+\subsection{Performance Metrics}
+Table~\ref{tab:results} compares the prototype targets with what the prototype demonstrates.
+
+\begin{table}[htbp]\centering\small
+\caption{Prototype validation results}\label{tab:results}
+\begin{tabularx}{\textwidth}{Y p{2.2cm} Y l}
+\toprule
+\textbf{Evaluation metric} & \textbf{Target} & \textbf{Achieved (prototype)} & \textbf{Status}\\\midrule
+Core views implemented & 8 & 8: Home, Teammates, Hackathons, Squads, Kanban, Chat, Notifications, About & \met\\
+Explainable score components & 4 shown & Skills, GitHub, Domain, Time shown on every card & \met\\
+Listing filters & Category, search, status & All three working & \met\\
+Handshake before chat & Enforced in flow & Accept unlocks the squad channel & \met\\
+Kanban columns & 4 & Backlog, In Progress, Review, Done & \met\\
+Themes and responsiveness & Light/dark, mobile & Both themes; responsive layout & \met\\
+Persistent backend and real login & Working & Seeded data; API designed & \pend\\
+Live GitHub verification & Working & Shown with sample data & \pend\\
+Live HTTPS deployment & Working & Static-site configuration ready & \pend\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\subsection{Demonstration}
+Figures~\ref{fig:landing}--\ref{fig:chat} show the running prototype.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{landing.jpg}
+\caption{Landing page: hero, sample team post with synergy gauge and score breakdown, team coverage (80\%, missing Docker) and GitHub skill suggestions}\label{fig:landing}\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{hackathons.jpg}
+\caption{Hackathon requirement listings with category filters, search, status, roles needed and tech stack}\label{fig:hack}\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{squads.jpg}
+\caption{Squad workspaces with sprint completion, next milestone, teammates, repository link and team chat}\label{fig:squads}\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{chat.jpg}
+\caption{Squad chat channel opened after a verified handshake}\label{fig:chat}\end{figure}
+
+\subsection{Analysis}
+The prototype meets its targets for this stage. Every view in the planned journey works, and the
+synergy score is never a black box: each card shows how many points came from skills, GitHub, domain
+and time, and which required skills are missing. Building the full journey on a seeded data layer let
+the team test the user experience and collect feedback before writing the backend. The main
+engineering challenge was keeping the data consistent across views -- the same student, listing and
+squad appear on the matchmaker, listings, squads and chat screens. The team solved this by defining one
+shared data model for students, listings, squads, tasks and messages before building the screens in
+parallel, which will also become the contract for the backend.
+
+% =================================================================
+\section{Conclusion}
+% =================================================================
+\subsection{Summary of Work}
+In this stage the team completed the research proposal and system modelling (use case, activity, data
+flow and ER diagrams) and built a working, responsive web prototype. The prototype demonstrates
+explainable teammate matching, hackathon requirement listings with filters, handshake-gated chat, and
+squad workspaces with sprint tracking and a Kanban board.
+
+\subsection{Key Findings}
+\begin{itemize}
+\item \textbf{Explainability builds trust.} Showing the score breakdown and the missing skills makes
+      recommendations easy to understand and discuss.
+\item \textbf{Prototype first saves rework.} A seeded data layer let us refine screens and flows before
+      committing to API and database design.
+\item \textbf{One shared data model keeps views consistent.} Agreeing on the entities first avoided
+      mismatches between screens built by different members.
+\end{itemize}
+
+\subsection{Future Work}
+\begin{itemize}
+\item A Node.js/Express API with MongoDB, replacing the seeded data layer.
+\item Real sign-up with institutional e-mail verification and secure sessions.
+\item Live GitHub integration to sync repositories and suggest skills with evidence.
+\item Server-side scoring so the weight sliders recompute rankings live, plus a skill-gap analyzer.
+\item Real-time chat and notifications over WebSockets, admin moderation, and automated tests in CI.
+\item Hosted deployment and a pilot with students from at least two colleges.
+\end{itemize}
+
+\subsection{Final Remarks}
+TeamSync offers a practical, explainable way for students to find teammates across colleges. Every
+recommendation comes with a reason, and every formed team gets a place to plan and talk -- without
+depending on machine-learning research.
+
+% =================================================================
+\section*{Bibliography}
+\addcontentsline{toc}{section}{Bibliography}
+\begin{enumerate}[label={[\arabic*]}]
+\item Meta Open Source, ``React Documentation,'' \url{https://react.dev}, 2026.
+\item Vite, ``Vite Guide,'' \url{https://vite.dev/guide}, 2026.
+\item Tailwind Labs, ``Tailwind CSS Documentation,'' \url{https://tailwindcss.com/docs}, 2026.
+\item GitHub, ``GitHub REST API Documentation,'' \url{https://docs.github.com/en/rest}, 2026.
+\item TeamSync Team, ``TeamSync: Project Proposal,'' Thapar Institute of Engineering and Technology, UCS503P, 2026.
+\end{enumerate}
+
+\end{document}
