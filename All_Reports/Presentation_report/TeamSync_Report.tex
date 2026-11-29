@@ -1,0 +1,408 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,tabularx,array,xcolor,graphicx,float,caption,enumitem,fancyhdr}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,backgrounds,calc}
+\pgfplotsset{compat=1.17}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ts}{HTML}{0F6E6E}
+\definecolor{tsl}{HTML}{E3F2F1}
+\definecolor{acc}{HTML}{D9822B}
+\definecolor{accl}{HTML}{FCEFE0}
+\captionsetup{font=small,labelfont={bf,color=ts}}
+\tikzset{
+ box/.style={draw=ts,fill=tsl,rounded corners=2pt,align=center,minimum height=9mm,text width=28mm,font=\small},
+ ext/.style={draw=acc,fill=accl,align=center,minimum height=9mm,text width=24mm,font=\small},
+ dec/.style={draw=acc,fill=accl,diamond,aspect=2.4,align=center,inner sep=1pt,font=\small},
+ term/.style={draw=ts,fill=ts,text=white,rounded corners=4.5mm,align=center,minimum height=8mm,text width=30mm,font=\small},
+ store/.style={draw=ts,align=center,minimum height=8mm,text width=28mm,font=\small,double},
+ ar/.style={-{Stealth[length=2.2mm]},draw=black!70,thick},
+ lb/.style={font=\scriptsize,fill=white,inner sep=1pt,align=center}}
+\newtheorem{prop}{Property}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{ts}TeamSync}\rhead{\small UCS503P Software Engineering}\cfoot{\thepage}
+\setlength{\headheight}{14pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+
+\begin{document}
+\begin{titlepage}
+\centering\vspace*{2.5cm}
+{\color{ts}\rule{\linewidth}{2pt}}\\[8mm]
+{\Huge\bfseries TeamSync}\\[4mm]
+{\Large Skill-based teammate discovery and hackathon team formation across colleges}\\[6mm]
+{\large Project Report: system design, mathematical model and analysis}\\[8mm]
+{\color{ts}\rule{\linewidth}{2pt}}\\[2cm]
+\begin{tabular}{ll}\toprule
+\textbf{Team member} & \textbf{Roll number}\\\midrule
+Aadita Garg & 1024030461\\ Ridhima Goel & 1024030466\\ Vedika Gupta & 1024030437\\\bottomrule
+\end{tabular}\\[2cm]
+Submitted to: \textbf{Prof.\ Asif}\\[2mm]
+UCS503P, Computer Science and Engineering Department\\
+Thapar Institute of Engineering and Technology, Patiala\\[1cm]
+November 2026\\[1cm]
+\small\url{https://github.com/AaditaGarg/TeamSync}
+\end{titlepage}
+
+\begin{abstract}
+\noindent TeamSync helps students find teammates for hackathons, projects and research outside their own circle. It combines student profiles, GitHub-based skill suggestions, team posts, and a rule-based match score that explains itself. This report presents the idea, the design, the mathematical model behind matching and team coverage, and measured figures from the repository. No user pilot results are included, because the repository contains none. Population results in Section~\ref{sec:analysis} come from a clearly stated synthetic model.
+\end{abstract}
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+\section{Introduction}
+\subsection{Problem}
+Students have no single, trusted place to find teammates by skill across colleges, check their work, and assemble a balanced team before a deadline. Four difficulties follow: search is fragmented across chat groups; students at different colleges rarely meet; self-reported skills are hard to check; and rushed teams discover skill gaps late.
+
+\subsection{Objectives}
+\begin{enumerate}[nosep]
+\item Provide cross-college profiles and project or team listings.
+\item Let students discover teammates by complementary skills and shared interests.
+\item Rank candidates with a transparent, explainable score.
+\item Use GitHub activity as supporting evidence for claimed skills.
+\item Support the journey from post to application, team, chat and skill-gap closure.
+\end{enumerate}
+
+\subsection{Core idea}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=9mm and 12mm]
+\node[term](a){Sign up and verify email};
+\node[box,right=of a](b){Build profile, connect GitHub};
+\node[box,right=of b](c){Post a team or discover};
+\node[box,below=of c](d){Ranked match with reasons};
+\node[box,left=of d](e){Apply or invite};
+\node[term,left=of e](f){Team formed: chat and gap view};
+\draw[ar](a)--(b);\draw[ar](b)--(c);\draw[ar](c)--(d);\draw[ar](d)--(e);\draw[ar](e)--(f);
+\end{tikzpicture}
+\caption{End-to-end user journey.}
+\end{figure}
+
+\section{System design}
+\subsection{Architecture}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=14mm and 18mm]
+\node[box,text width=34mm,minimum height=20mm](web){\textbf{Web client}\\React 18, TypeScript\\Vite, Tailwind CSS 4};
+\node[box,text width=34mm,minimum height=20mm,right=of web](api){\textbf{API server}\\Node.js, Express 5\\Socket.IO, zod};
+\node[box,text width=30mm,minimum height=20mm,right=of api](db){\textbf{Database}\\MongoDB\\Mongoose 8};
+\node[box,text width=44mm,below=of api](sh){\textbf{Shared package}\\matching, skill gap, extraction};
+\node[ext,above=of web](g){Google OAuth};
+\node[ext,above=of api](gh){GitHub API};
+\node[ext,above=of db](em){Brevo email};
+\draw[ar,<->](web)--node[lb,above]{REST,\\WebSocket}(api);
+\draw[ar,<->](api)--(db);
+\draw[ar,<->](api)--(gh);\draw[ar](api)--(em);\draw[ar,<->](api)--(g);
+\draw[ar](sh)--(api);\draw[ar](sh)-|(web);
+\end{tikzpicture}
+\caption{Three-tier architecture. The shared package gives client and server the same matching code.}
+\end{figure}
+
+\subsection{Data flow diagram (context level)}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\node[circle,draw=ts,fill=tsl,thick,minimum size=30mm,align=center](s){0\\TeamSync\\system};
+\node[ext](st) at (-6,0){Student};
+\node[ext](ad) at (6,0){Administrator};
+\node[ext](gh) at (0,3.6){GitHub};
+\node[ext](em) at (0,-3.6){Email service};
+\draw[ar]([yshift=2mm]st.east)--node[lb,above]{profile, posts,\\applications, messages}([yshift=2mm]s.west);
+\draw[ar]([yshift=-3mm]s.west)--node[lb,below]{matches,\\notifications}([yshift=-3mm]st.east);
+\draw[ar]([yshift=2mm]ad.west)--node[lb,above]{approvals,\\moderation}([yshift=2mm]s.east);
+\draw[ar]([yshift=-3mm]s.east)--node[lb,below]{reports,\\statistics}([yshift=-3mm]ad.west);
+\draw[ar]([xshift=3mm]gh.south)--node[lb,right]{repositories}([xshift=3mm]s.north);
+\draw[ar]([xshift=-3mm]s.north)--node[lb,left]{requests}([xshift=-3mm]gh.south);
+\draw[ar](s)--node[lb,right]{codes, alerts}(em);
+\end{tikzpicture}
+\caption{Level 0 data flow diagram.}
+\end{figure}
+
+\subsection{Data model}
+The database has 26 collections. Figure~\ref{fig:er} shows the central ones.
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\node[box](u) at (0,0){User};
+\node[box](p) at (-5.5,0){Profile};
+\node[box](o) at (5.5,0){Opportunity (team post)};
+\node[box](gh) at (0,2.2){GithubAccount};
+\node[box](sk) at (-5.5,2.2){UserSkill};
+\node[box](rp) at (5.5,2.2){Repository};
+\node[box](a) at (2.75,-1.8){Application};
+\node[box](tm) at (2.75,-3.5){TeamMember};
+\draw(u)--node[lb]{1 : 1}(p);
+\draw(u)--node[lb]{1 : N}(sk.south east);
+\draw(u)--node[lb]{1 : 0..1}(gh);
+\draw(u)--node[lb]{1 : N}(rp.south west);
+\draw(u)--node[lb]{leads 1 : N}(o);
+\draw([xshift=8mm]u.south)|-node[lb,pos=.25]{1 : N}(a.west);
+\draw([xshift=-8mm]o.south)|-node[lb,pos=.25]{1 : N}(a.east);
+\draw([xshift=-8mm]u.south)|-node[lb,pos=.25]{1 : N}(tm.west);
+\draw([xshift=8mm]o.south)|-node[lb,pos=.25]{1 : N}(tm.east);
+\end{tikzpicture}
+\caption{Simplified entity relationship diagram.}\label{fig:er}
+\end{figure}
+Database indexes enforce key rules: one application per user per post, one membership per user per team, and one skill record per user per skill.
+
+\subsection{GitHub skill suggestion pipeline}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=7mm and 10mm]
+\node[term](a){Link GitHub account};
+\node[box,right=of a](b){Fetch public repositories};
+\node[box,right=of b](c){Read four signals: languages, topics, manifests, files};
+\node[box,below=12mm of c](d){Map to skill catalogue};
+\node[box,left=of d](e){Suggestion with evidence};
+\node[dec,left=14mm of e](f){Student\\confirms?};
+\node[term,below=12mm of f](g){Confirmed: used in matching};
+\node[term,right=22mm of g](h){Rejected: stays out};
+\draw[ar](a)--(b);\draw[ar](b)--(c);\draw[ar](c)--(d);\draw[ar](d)--(e);\draw[ar](e)--(f);
+\draw[ar](f)--node[lb]{yes}(g);\draw[ar](f.south east)--node[lb]{no}(h.north west);
+\end{tikzpicture}
+\caption{A detected skill never counts until the student confirms it.}
+\end{figure}
+Forks are excluded unless enabled. Automatic refresh happens at most once in 24 hours, and a manual cooldown of 2 minutes is defined.
+
+\subsection{Application sequence}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small]
+\foreach \x/\n in {0/Student,4.2/API server,8.4/Database,12.6/Team leader}{
+ \node[box,text width=23mm](n) at (\x,0){\n}; \draw[dashed,gray](\x,-0.5)--(\x,-7.2);}
+\foreach \a/\b/\y/\t in {0/4.2/1.1/{apply (role, message)},4.2/8.4/1.9/{save with match score},4.2/12.6/2.7/{notify},12.6/4.2/3.6/{accept},4.2/8.4/4.5/{transaction: check slot},8.4/4.2/5.4/{commit member},4.2/0/6.2/{notify: accepted},4.2/12.6/6.9/{team updated}}
+ \draw[ar](\a,-\y)--node[lb,above]{\t}(\b,-\y);
+\end{tikzpicture}
+\caption{Applying to a team and being accepted.}
+\end{figure}
+
+\subsection{Team post life cycle}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\node[box](p) at (0,0){Pending approval};
+\node[box](o) at (5.5,0){Open};
+\node[box](c) at (11,0){Closed (full)};
+\node[ext](r) at (0,-2.6){Rejected};
+\node[ext](e) at (5.5,-2.6){Expired};
+\draw[ar](p)--node[lb,above]{admin approves}(o);
+\draw[ar]([yshift=2mm]o.east)--node[lb,above]{team full}([yshift=2mm]c.west);
+\draw[ar]([yshift=-2mm]c.west)--node[lb,below]{member leaves\\before deadline}([yshift=-2mm]o.east);
+\draw[ar](p)--node[lb,right]{admin rejects}(r);
+\draw[ar](o)--node[lb,right]{deadline passes}(e);
+\end{tikzpicture}
+\caption{Main states of a team post. Moderators can also remove a post.}
+\end{figure}
+
+\section{Mathematical model}
+\subsection{Notation}
+For a requirement: skill set $R$, interest set $I$, open-role set $P$, weekly hours $h_r$. For a candidate: confirmed skills $K$, interests $J$, preferred roles $Q$, available hours $h$.
+
+\subsection{Component scores}
+\begin{align}
+s_1 &= \frac{|R\cap K|}{|R|} \quad\text{(skills)} & s_2 &= \frac{|I\cap J|}{|I|}\quad\text{(interests)}\\
+s_3 &= \begin{cases}1, & P\cap Q\neq\varnothing\\0,&\text{otherwise}\end{cases}\quad\text{(role)} & s_4 &= \min\!\left(\frac{h}{h_r},\,1\right)\quad\text{(availability)}
+\end{align}
+
+\subsection{Weighted score with re-normalisation}
+Weights are $\mathbf w=(0.50,\,0.20,\,0.15,\,0.15)$. Let $A\subseteq\{1,2,3,4\}$ be the components for which the requirement gives data, and $W_A=\sum_{i\in A}w_i$. Then
+\begin{equation}
+\boxed{\;S=\operatorname{round}\!\Big(100\sum_{i\in A}\frac{w_i}{W_A}\,s_i\Big)\;}\qquad(S=0 \text{ if } A=\varnothing).
+\end{equation}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=6mm]
+\node[term](a){Requirement + candidate};
+\node[box,below=of a](b){Take next component $i$};
+\node[dec,below=of b](c){Requirement\\has data?};
+\node[box,below left=8mm and 8mm of c](d){Compute $s_i$, add $i$ to $A$};
+\node[box,below right=8mm and 8mm of c](e){Exclude component};
+\node[box,below=24mm of c,text width=48mm](f){After all four: rescale weights by $W_A$};
+\node[term,below=of f,text width=44mm](g){Score $0$--$100$ with matched and missing skills};
+\draw[ar](a)--(b);\draw[ar](b)--(c);
+\draw[ar](c)-|node[lb,pos=.25]{yes}(d);\draw[ar](c)-|node[lb,pos=.25]{no}(e);
+\draw[ar](d)|-(f);\draw[ar](e)|-(f);\draw[ar](f)--(g);
+\end{tikzpicture}
+\caption{Matching algorithm.}
+\end{figure}
+
+\subsection{Properties}
+\begin{prop}[Bounded] $0\le S\le 100$.\end{prop}
+\begin{proof}Each $s_i\in[0,1]$ and the weights $w_i/W_A$ are non-negative and sum to 1, so their weighted mean lies in $[0,1]$.\end{proof}
+\begin{prop}[Monotone] Adding a skill or interest to a candidate, or adding hours, never lowers $S$.\end{prop}
+\begin{proof}No component decreases under these changes, all coefficients are non-negative, and rounding is non-decreasing.\end{proof}
+\begin{prop}[Ratios preserved] For $i,j\in A$, the ratio of effective weights equals $w_i/w_j$, whatever is excluded.\end{prop}
+\begin{prop}[Marginal value] Before rounding, one extra required skill adds $\dfrac{50}{|R|\,W_A}$ points, and one extra hour below $h_r$ adds $\dfrac{15}{h_r\,W_A}$ points.\end{prop}
+With all components active, $|R|=4$ and $h_r=10$, one skill is worth 12.5 points and one hour 1.5 points.
+
+\subsection{Worked example}
+\begin{table}[H]\centering
+\begin{tabular}{lcccc}\toprule
+Component & Evidence & $s_i$ & $w_i$ & Points\\\midrule
+Skills & 3 of 4 & 0.75 & 0.50 & 37.5\\
+Interests & 1 of 2 & 0.50 & 0.20 & 10.0\\
+Role & wanted role & 1.00 & 0.15 & 15.0\\
+Availability & 5 of 10 h & 0.50 & 0.15 & 7.5\\\midrule
+\textbf{Total} & & & & \textbf{70}\\\bottomrule
+\end{tabular}
+\caption{Illustrative candidate, confirmed by running the project's \texttt{computeMatch}.}
+\end{table}
+If the post lists no interests, $W_A=0.80$ and $S=100\,(0.375+0.15+0.075)/0.80=75$.
+
+\subsection{Team skill coverage}
+For team members $m\in T$ with confirmed skills $K_m$:
+\begin{equation}
+C(T)=\operatorname{round}\!\left(100\cdot\frac{\big|R\cap\bigcup_{m\in T}K_m\big|}{|R|}\right),\qquad
+G(T)=R\setminus\bigcup_{m\in T}K_m ,
+\end{equation}
+with $C=100$ when $R=\varnothing$. Suggested students are ranked by their score against $G(T)$ in place of $R$, then by overall score, then by the number of gap skills filled.
+
+\subsection{Profile completeness and team constraints}
+Completeness is $\operatorname{round}(100k/12)$, where $k$ counts satisfied checks out of 12 (name, college, branch, year, bio, interests, roles, hours, at least three skills, GitHub, photo, project or achievement).
+
+For a post with size $N$, current non-leader members $n$, and role $r$ with $\sigma_r$ slots of which $f_r$ are filled, acceptance keeps
+\begin{equation} 0\le n\le N-1,\qquad 0\le f_r\le\sigma_r .\end{equation}
+The checks and updates run inside one database transaction.
+
+\subsection{Security bounds}
+A verification code is one of $10^6$ values with at most 5 attempts, so guessing one issued code succeeds with probability at most $5\times10^{-6}$. Five failed passwords lock an account for 15 minutes, which limits sustained online guessing to about $5\times 96=480$ attempts per account per day. Passwords are hashed with bcrypt (cost 12), and stored GitHub tokens are encrypted with AES-256-GCM.
+
+\subsection{Complexity}
+Scoring one candidate is linear in the size of the two profiles. Ranking $n$ candidates costs $O(n\,m + n\log n)$, where $m$ is the profile size. Discover scores in application memory and loads at most 5000 profiles per request.
+
+\section{Analysis and charts}\label{sec:analysis}
+\subsection{Weights}
+\begin{figure}[H]\centering
+\begin{tikzpicture}\begin{axis}[xbar,width=11cm,height=5cm,symbolic y coords={Availability,Role,Interests,Skills},ytick=data,xmin=0,xmax=60,xlabel={Weight (\%)},nodes near coords,bar width=4mm,enlarge y limits=0.2]
+\addplot[fill=ts,draw=ts] coordinates {(15,Availability)(15,Role)(20,Interests)(50,Skills)};
+\end{axis}\end{tikzpicture}
+\caption{Component weights used by the match engine.}
+\end{figure}
+
+\subsection{Comparing five illustrative candidates}
+Requirement: 4 skills, 2 interests, 1 open role, 10 hours per week.
+\begin{table}[H]\centering
+\begin{tabular}{lccccc}\toprule
+Candidate & $s_1$ & $s_2$ & $s_3$ & $s_4$ & $S$\\\midrule
+A & 1.00 & 1.00 & 1 & 1.00 & 100\\
+B & 0.75 & 0.50 & 1 & 0.50 & 70\\
+C & 0.50 & 1.00 & 0 & 1.00 & 60\\
+D & 0.25 & 0.00 & 1 & 1.00 & 43\\
+E & 0.00 & 0.50 & 0 & 0.40 & 16\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering
+\begin{tikzpicture}\begin{axis}[ybar stacked,width=12cm,height=6.5cm,symbolic x coords={A,B,C,D,E},xtick=data,ymin=0,ymax=105,ylabel={Points (before rounding)},bar width=8mm,legend style={at={(0.5,-0.15)},anchor=north,legend columns=4,draw=none},enlarge x limits=0.15]
+\addplot[fill=ts] coordinates{(A,50)(B,37.5)(C,25)(D,12.5)(E,0)};
+\addplot[fill=ts!55] coordinates{(A,20)(B,10)(C,20)(D,0)(E,10)};
+\addplot[fill=acc] coordinates{(A,15)(B,15)(C,0)(D,15)(E,0)};
+\addplot[fill=acc!45] coordinates{(A,15)(B,7.5)(C,15)(D,15)(E,6)};
+\legend{Skills,Interests,Role,Availability}
+\end{axis}\end{tikzpicture}
+\caption{Contribution of each component to the score.}
+\end{figure}
+
+\subsection{Sensitivity}
+Here the other three components are fixed at 1.
+\begin{figure}[H]\centering
+\begin{tikzpicture}\begin{axis}[width=12cm,height=6cm,xlabel={Fraction of skills held, or of required hours available},ylabel={Score},xmin=0,xmax=1,ymin=40,ymax=102,grid=both,legend pos=south east]
+\addplot[very thick,ts,domain=0:1]{50+50*x};
+\addplot[very thick,acc,dashed,domain=0:1]{85+15*x};
+\legend{Vary skills,Vary availability}
+\end{axis}\end{tikzpicture}
+\caption{Skills move the score about 3.3 times as much as availability ($50/15$).}
+\end{figure}
+A candidate with none of the required skills can still score 50. Any later ``relevance threshold'' should therefore be above 50, or require a minimum $s_1$.
+
+\subsection{Synthetic population}
+\textbf{Assumptions (not real users):} 10{,}000 candidates, fixed random seed 2026; each required skill and interest held independently with probability 0.4; wanted role with probability 0.3; hours uniform on the integers 2 to 20; same requirement as above.
+\begin{figure}[H]\centering
+\begin{tikzpicture}\begin{axis}[ybar,width=14cm,height=6cm,bar width=7mm,symbolic x coords={0--9,10--19,20--29,30--39,40--49,50--59,60--69,70--79,80--89,90--100},xtick=data,x tick label style={rotate=45,anchor=east,font=\scriptsize},ylabel={Candidates},xlabel={Score band},ymin=0,ymax=2400,nodes near coords,nodes near coords style={font=\scriptsize},enlarge x limits=0.07]
+\addplot[fill=ts,draw=ts] coordinates{(0--9,85)(10--19,492)(20--29,1407)(30--39,1809)(40--49,1995)(50--59,2100)(60--69,1404)(70--79,562)(80--89,109)(90--100,37)};
+\end{axis}\end{tikzpicture}
+\caption{Score distribution under the synthetic model.}
+\end{figure}
+The simulated mean is 45.0; 42.1\% of candidates score at least 50 and 7.1\% at least 70. As a check, the expected value before rounding is
+\[
+100\,[0.5(0.4)+0.2(0.4)+0.15(0.3)+0.15\,E(s_4)]\approx 44.7,\qquad E(s_4)=\tfrac{15.4}{19}\approx0.811,
+\]
+which agrees closely with the simulation.
+
+\subsection{Matching run time}
+Median of 30 runs of scoring plus sorting, using Node.js 22 on a 2-core cloud container. This excludes database and network time.
+\begin{figure}[H]\centering
+\begin{tikzpicture}\begin{axis}[ybar,width=10cm,height=5cm,symbolic x coords={100,1000,5000},xtick=data,xlabel={Candidates},ylabel={Milliseconds},ymin=0,ymax=28,nodes near coords,bar width=10mm,enlarge x limits=0.25]
+\addplot[fill=acc,draw=acc] coordinates{(100,0.16)(1000,2.30)(5000,22.39)};
+\end{axis}\end{tikzpicture}
+\caption{In-memory ranking time.}
+\end{figure}
+
+\section{Implementation}
+\begin{table}[H]\centering
+\begin{tabular}{lr}\toprule
+Measure (counted from the source) & Value\\\midrule
+TypeScript lines (API, web, shared; includes tests and blanks) & 13{,}318\\
+Database models & 26\\
+Router endpoints (plus one app-level health route) & 106\\
+Web page components (files) & 23\\
+Automated test cases written & 35\\
+Catalogued skills / roles / interests & 152 / 15 / 20\\\bottomrule
+\end{tabular}
+\caption{Repository figures. The tests were counted, not executed, for this report.}
+\end{table}
+\begin{figure}[H]\centering
+\begin{tikzpicture}\begin{axis}[xbar,width=12cm,height=8cm,symbolic y coords={internal,discover,skills,profiles,applications,github,auth,opportunities,social,admin},ytick=data,xmin=0,xmax=28,xlabel={Endpoints},nodes near coords,bar width=3.5mm,enlarge y limits=0.06]
+\addplot[fill=ts,draw=ts] coordinates{(2,internal)(2,discover)(5,skills)(6,profiles)(8,applications)(9,github)(12,auth)(15,opportunities)(23,social)(24,admin)};
+\end{axis}\end{tikzpicture}
+\caption{Endpoints per route module.}
+\end{figure}
+\begin{figure}[H]\centering
+\begin{tikzpicture}\begin{axis}[ybar,width=10cm,height=5cm,symbolic x coords={Shared,API,Web},xtick=data,ylabel={Lines},ymin=0,ymax=7600,nodes near coords,bar width=12mm,enlarge x limits=0.25,scaled y ticks=false]
+\addplot[fill=ts,draw=ts] coordinates{(Shared,1582)(API,5291)(Web,6445)};
+\end{axis}\end{tikzpicture}
+\caption{TypeScript lines per package.}
+\end{figure}
+
+\textbf{Note on code attribution.} At the time of writing, \texttt{code/README.md} in the repository names a different team (Chetanya Bhargav, Memansi, Harschelle) and a different clone address. The authors should confirm the origin of this code and credit it correctly.
+
+\section{Evaluation plan}
+The proposal defines the following measures. They are \textbf{targets and definitions, not results}. For post $j$, let $t^{\text{post}}_j$ be its creation time and $t^{\text{match}}_j$ the first time a candidate with $S\ge\theta$ is surfaced:
+\begin{align}
+\text{TTM} &= \operatorname{median}_j\big(t^{\text{match}}_j-t^{\text{post}}_j\big)\le 24\text{ h}\\
+\text{Conversion} &= \frac{\#\,\text{accepted connections that lead to a team}}{\#\,\text{accepted connections}}\times100\%\\
+\text{Cross-college rate} &= \frac{\#\,\text{successful matches across colleges}}{\#\,\text{successful matches}}\times100\%\\
+\text{Availability of service} &= \frac{\text{uptime during pilot hours}}{\text{total pilot hours}}\times100\%\ge 99\%
+\end{align}
+Pilot plan: 15--25 students from at least two colleges. The threshold $\theta$ is still to be chosen, and the API source shows no instrumentation for TTM, conversion or cross-college rate.
+
+\section{Schedule}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=0.075cm,y=0.6cm,font=\scriptsize]
+\foreach \d/\m in {0/Aug,29/Sep,59/Oct,90/Nov,120/Dec}{\draw[gray!40](\d,0.5)--(\d,-9.5);\node[anchor=west] at (\d,0.8){\m};}
+\foreach \y/\n/\s/\e in {0/Proposal and research/0/20,1/Planning and system design/21/42,2/Prototype and mid-sem documents/29/42,3/Mid-semester evaluation/43/48,4/UML design/70/86,5/Portal and frontend rebuild/84/90,6/Testing and fixes/91/104,7/Deployment (project site)/105/114,8/Final report and presentation/105/122,9/Submission and demo/119/123}{
+ \node[anchor=east] at (-2,-\y){\n};
+ \fill[ts,rounded corners=1pt](\s,-\y-0.25) rectangle (\e+1,-\y+0.25);}
+\draw[acc,thick,dashed](118,0.5)--(118,-9.5) node[below]{29 Nov};
+\end{tikzpicture}
+\caption{Phases from the repository Gantt chart, 3 August to 4 December 2026.}
+\end{figure}
+
+\section{Limitations and future work}
+\begin{itemize}[nosep]
+\item No pilot has been reported, so usefulness and match quality are not yet validated.
+\item Weights are chosen by design, not learned from outcomes.
+\item Skill matching is binary: stored proficiency levels do not affect the score.
+\item A score of 50 is possible with no required skill (Section~\ref{sec:analysis}).
+\item The task board and milestone workspace in the proposal are not in the current web source.
+\item The code README mentions CI, hourly cron and backup workflows; the repository's workflow folder holds only the GitHub Pages deployment.
+\end{itemize}
+Next steps: run the pilot; add metric logging; include proficiency, for example
+\[ s_1'=\frac{1}{|R|}\sum_{k\in R\cap K}\lambda_k,\qquad \lambda_k\in(0,1] \quad\text{(proposed, not implemented);} \]
+add the task board; and schedule the reminder job.
+
+\section{Conclusion}
+TeamSync turns teammate search into a traceable workflow: evidence-backed profiles, explainable ranking, controlled team formation and visible skill gaps. The model is simple, bounded and monotone, and cheap to compute. The main remaining work is validation with real students.
+
+\begin{thebibliography}{9}
+\bibitem{r1} P.~Resnick and H.~R.~Varian, ``Recommender systems,'' \emph{Communications of the ACM}, vol.~40, no.~3, pp.~56--58, 1997.
+\bibitem{r2} F.~Ricci, L.~Rokach and B.~Shapira, \emph{Recommender Systems Handbook}, 2nd ed. Springer, 2015.
+\bibitem{r3} I.~Sommerville, \emph{Software Engineering}, 10th ed. Pearson, 2016.
+\bibitem{r4} TeamSync repository, \url{https://github.com/AaditaGarg/TeamSync}, accessed 29 November 2026.
+\end{thebibliography}
+\end{document}
