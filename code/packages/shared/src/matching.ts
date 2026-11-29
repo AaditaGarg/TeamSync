@@ -182,7 +182,7 @@ export function computeMatch(
   const skillComp = components[0];
   const summary = skillComp.included
     ? skillComp.detail +
-      (missingSkills.length > 0 ? ` Â· missing ${listNames(missingSkills, nameOf, 4)}` : '')
+      (missingSkills.length > 0 ? ` · missing ${listNames(missingSkills, nameOf, 4)}` : '')
     : components.find((c) => c.included)?.detail ?? 'Not enough information to compare';
 
   return {
