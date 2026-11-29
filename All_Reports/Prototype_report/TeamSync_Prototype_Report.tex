@@ -1,0 +1,477 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,arrows.meta,shapes.geometric,fit}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{codebg}{HTML}{F5F7FA}
+\definecolor{codegray}{HTML}{6B7280}
+\definecolor{kw}{HTML}{7C3AED}
+\definecolor{str}{HTML}{047857}
+
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{accent}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.8em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small TeamSync -- Prototype Report}
+\rhead{\small UCS503P, Thapar Institute}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\lstdefinestyle{ts}{
+  language=Java,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{kw}\bfseries,
+  stringstyle=\color{str},
+  commentstyle=\color{codegray}\itshape,
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codegray!40},
+  breaklines=true, breakatwhitespace=false,
+  columns=fullflexible, keepspaces=true,
+  xleftmargin=4pt, xrightmargin=4pt, aboveskip=8pt, belowskip=8pt,
+  morekeywords={async,await,const,let,interface,type,export,import,from,function,return,throw,new,of,as,satisfies,typeof},
+  captionpos=b
+}
+\lstset{style=ts}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\renewcommand{\arraystretch}{1.2}
+\emergencystretch=3em
+
+\title{\textbf{TeamSync: Prototype Report}\\[4pt]
+\large Technology Stack and Implementation Solution\\ for the Frontend and Backend}
+\author{Aadita Garg (1024030461) \quad Ridhima Goel (1024030466) \quad Vedika Gupta (1024030337)\\[4pt]
+Department of CSED, Thapar Institute of Engineering and Technology\\
+Course: UCS503P -- Software Engineering Lab}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent TeamSync is a cross-college platform that helps students form hackathon and project teams using verifiable skills (taken from GitHub activity) rather than self-reported claims. This report documents the working prototype contained in the project repository: Section~\ref{sec:stack} lists the frontend and backend technology stack, and Section~\ref{sec:solution} explains how the source code solves each part of the problem, with excerpts from the actual implementation. All facts in this report were taken from the repository source (\code{code/} directory, \code{package.json} files, \code{render.yaml}) rather than from the top-level README.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%--------------------------------------------------------------------
+\section{Introduction}
+Students usually find teammates through WhatsApp groups and personal contacts, so teams are random, skill gaps appear late and cross-college collaboration is rare. The prototype addresses this with five ideas:
+\begin{enumerate}
+  \item \textbf{Verified identity:} email OTP verification, Google sign-in and institutional-domain badges.
+  \item \textbf{Evidence-based skills:} skills are suggested from the user's public GitHub repositories (languages, topics, dependency files) and only count after the user confirms them.
+  \item \textbf{Transparent matching:} a deterministic, explainable score that combines skills, interests, role and availability.
+  \item \textbf{Team lifecycle:} post a team, apply, accept, auto-close when full, with a skill-gap analyser for the team.
+  \item \textbf{Coordination:} real-time team and 1:1 chat, notifications, connections and an admin console.
+\end{enumerate}
+
+\subsection*{Prototype size}
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Metric & Value (from source) \\
+\midrule
+TypeScript/TSX source lines (api + web + shared) & about 13{,}300 \\
+REST route handlers in \code{apps/api/src/routes} & 106 \\
+Frontend pages (\code{apps/web/src/pages}) & 23 files \\
+MongoDB models (\code{models/index.ts}) & 26 \\
+Automated test cases (\code{it}/\code{test}) & 35 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%--------------------------------------------------------------------
+\section{System Architecture}
+The code is an npm-workspaces monorepo with three packages. The \code{shared} package is imported by both the API and the web app, so the match algorithm runs identically on the server and in the browser.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=accent,fill=accent!8,rounded corners,align=center,minimum width=3.6cm,minimum height=1cm,font=\small},
+  db/.style={draw=accent,fill=green!8,cylinder,shape border rotate=90,aspect=0.25,minimum height=1.2cm,minimum width=2.6cm,align=center,font=\small},
+  ext/.style={draw=gray,fill=gray!8,rounded corners,align=center,font=\footnotesize,minimum width=2.6cm},
+  arr/.style={-{Stealth[length=2.5mm]},thick,accent}
+]
+\node[box] (web) {\textbf{apps/web}\\React + Vite + Tailwind};
+\node[box,right=2.6cm of web] (api) {\textbf{apps/api}\\Express 5 + Socket.IO};
+\node[db,right=2.2cm of api] (mongo) {MongoDB\\Atlas};
+\node[box,below=1.2cm of $(web)!0.5!(api)$,minimum width=4.4cm] (shared) {\textbf{packages/shared}\\match engine, skill gap,\\skill extraction, zod schemas};
+\node[ext,above=1.1cm of api,xshift=-1.6cm] (gh) {GitHub\\REST/GraphQL};
+\node[ext,above=1.1cm of api,xshift=1.6cm] (go) {Google OAuth\\+ Brevo email};
+\draw[arr] (web) -- node[above,font=\scriptsize]{HTTPS /api} (api);
+\draw[arr,<->] ([yshift=-3mm]web.east) -- node[below,font=\scriptsize]{WebSocket} ([yshift=-3mm]api.west);
+\draw[arr,<->] (api) -- node[above,font=\scriptsize]{Mongoose} (mongo);
+\draw[arr,dashed] (shared) -- (web);
+\draw[arr,dashed] (shared) -- (api);
+\draw[arr,<->] (api) -- (gh);
+\draw[arr,<->] (api) -- (go);
+\end{tikzpicture}
+\caption{High-level architecture of the TeamSync prototype.}
+\end{figure}
+
+In production a single Render web service serves the REST API, the WebSocket endpoint and the built React files from one origin (see \code{app.ts} and \code{render.yaml}), which removes the need for CORS and lets the session cookie stay \code{httpOnly}.
+
+%--------------------------------------------------------------------
+\section{Technology Stack}\label{sec:stack}
+Versions below are the ones declared in \code{package.json}.
+
+\subsection{Frontend (\code{apps/web})}
+\begin{center}
+\begin{tabular}{@{}p{3.6cm}p{3.4cm}p{7.2cm}@{}}
+\toprule
+Concern & Technology & Role in the prototype \\
+\midrule
+UI library & React 18.3 (TypeScript) & Component-based pages, \code{StrictMode}, error boundary \\
+Build tool & Vite 6 & Dev server with \code{/api} and \code{/socket.io} proxy; production bundle \\
+Styling & Tailwind CSS 4 (\code{@tailwindcss/vite}) & Utility styling, CSS-variable dark/light themes \\
+Routing & React Router 7 & Nested routes, guards (\code{RequireAuth}, \code{GuestOnly}) \\
+Server state & TanStack Query 5 & Caching, retries, invalidation \\
+Real time & socket.io-client 4 & Live messages, notifications, team updates \\
+Animation & Framer Motion 11 & Transitions \\
+UX helpers & sonner, lucide-react, clsx, browser-image-compression & Toasts, icons, class merging, avatar compression in-browser \\
+Validation & zod (from shared) & Same schemas as the server \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Backend (\code{apps/api})}
+\begin{center}
+\begin{tabular}{@{}p{3.6cm}p{3.4cm}p{7.2cm}@{}}
+\toprule
+Concern & Technology & Role in the prototype \\
+\midrule
+Runtime & Node.js $\ge$ 20.11 (22 on Render) & Server runtime, native \code{fetch} for GitHub calls \\
+Web framework & Express 5 (TypeScript) & 106 REST handlers grouped into 10 routers \\
+Database & MongoDB Atlas + Mongoose 8 & 26 schemas, unique/compound indexes, transactions \\
+Real time & Socket.IO 4 & Cookie-authenticated rooms for chat and notifications \\
+Authentication & jsonwebtoken, bcryptjs, cookie-parser & Session JWT in httpOnly cookie, bcrypt (cost 12) \\
+Hardening & helmet (CSP), express-rate-limit, compression & Security headers, 300 requests/min limit \\
+File upload & multer & Avatar upload (max 2 MB) stored in MongoDB \\
+Validation & zod & Request body parsing \\
+External APIs & GitHub OAuth + GraphQL/REST, Google OAuth 2.0, Brevo & Skill evidence, social login, transactional email \\
+Build & esbuild, tsx & Production bundle and dev watcher \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Shared, testing and delivery}
+\begin{center}
+\begin{tabular}{@{}p{3.6cm}p{10.6cm}@{}}
+\toprule
+Area & Technology \\
+\midrule
+Shared package (\code{@pip/shared}) & TypeScript library: \code{matching.ts}, \code{skillGap.ts}, \code{extraction.ts}, \code{catalog.ts}, \code{schemas.ts} \\
+Testing & Jest 29, ts-jest, Supertest (API integration), 35 test cases in total \\
+Static checks & Strict TypeScript (\code{npm run typecheck}), Oxlint configuration \\
+Hosting & Render free web service defined in \code{render.yaml}; health check on \code{/api/health} \\
+CI/CD & GitHub Actions workflow deploying the project site (\code{site/}) to GitHub Pages \\
+Documentation & LaTeX proposal, UML and DFD diagrams, Gantt chart, weekly journals \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%--------------------------------------------------------------------
+\section{Solution: How the Code Works}\label{sec:solution}
+
+\subsection{Backend}
+
+\subsubsection{Application bootstrap and security middleware}
+\code{server.ts} connects to MongoDB, builds the Express app, attaches Socket.IO to the same HTTP server and handles graceful shutdown. \code{createApp()} in \code{app.ts} applies Helmet with a Content-Security-Policy, compression, a 200\,kb JSON body limit, a per-minute rate limiter, and the \code{loadUser} middleware before mounting the ten routers under \code{/api}.
+
+\begin{lstlisting}[caption={Router mounting in \code{app.ts} (abridged).}]
+const api = express.Router();
+api.use(rateLimit({ windowMs: 60 * 1000, limit: 300,
+  standardHeaders: 'draft-7', legacyHeaders: false }));
+api.use(loadUser);                 // attaches req.user if cookie is valid
+api.use('/auth', authRouter);
+api.use('/profiles', profilesRouter);
+api.use('/github', githubRouter);
+api.use('/discover', discoverRouter);
+api.use('/opportunities', opportunitiesRouter);
+api.use('/applications', applicationsRouter);
+api.use('/conversations', conversationsRouter);
+api.use('/admin', adminRouter);
+api.get('/health', (_req, res) => { /* 200 when mongoose.readyState === 1 */ });
+app.use('/api', api);
+\end{lstlisting}
+
+\textbf{Why this solves the problem:} one entry point enforces TLS redirect in production, rate limiting and secure headers for every route, so individual route files only contain business logic.
+
+\subsubsection{Authentication and sessions}
+Login uses an email/password flow with a 6-digit OTP (valid 10 minutes), plus Google OAuth. Passwords are hashed with bcrypt (cost 12). After 5 failed attempts the account is locked for a period, and a dummy bcrypt comparison for unknown emails equalises response time to avoid user enumeration. A session row is stored in MongoDB and its id is signed into a JWT that is set as an \code{httpOnly}, \code{sameSite=lax} cookie.
+
+\begin{lstlisting}[caption={Session creation in \code{lib/auth.ts}.}]
+export async function startSession(req, res, user) {
+  const expiresAt = new Date(Date.now() + config.sessionHours * 3600 * 1000);
+  const session = await Session.create({ userId: user._id, expiresAt,
+    userAgent: String(req.headers['user-agent'] ?? '').slice(0, 200) });
+  const token = jwt.sign({ sid: String(session._id), uid: String(user._id) },
+    config.sessionSecret, { expiresIn: `${config.sessionHours}h` });
+  res.cookie(SESSION_COOKIE, token, { httpOnly: true,
+    secure: config.isProd, sameSite: 'lax', path: '/' });
+}
+\end{lstlisting}
+
+Because the session is also checked in the database (\code{userFromToken}), a logout, ban or deactivation takes effect immediately even though the JWT is stateless. Three guards build on this: \code{requireAuth}, \code{requireVerified} (unverified accounts cannot post or apply) and \code{requireAdmin}.
+
+\subsubsection{Data model}
+\code{models/index.ts} defines 26 Mongoose schemas. The important ones are grouped below.
+
+\begin{center}
+\begin{tabular}{@{}p{3.3cm}p{10.9cm}@{}}
+\toprule
+Group & Models \\
+\midrule
+Identity & \code{User}, \code{Profile}, \code{Avatar}, \code{Session}, \code{EmailToken}, \code{OAuthState}, \code{InstitutionDomain} \\
+Skills & \code{Skill}, \code{SkillCategory}, \code{Role}, \code{Interest}, \code{UserSkill}, \code{GithubAccount}, \code{Repository} \\
+Teams & \code{Opportunity}, \code{TeamMember}, \code{Application}, \code{TeamInvitation}, \code{CollaborationRequest} \\
+Social & \code{Connection}, \code{Block}, \code{Conversation}, \code{Message}, \code{Notification} \\
+Moderation & \code{Report}, \code{AdminAction} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Constraints are enforced in the database itself: unique email, a partial unique index on \code{googleId}, one profile per user, an avatar size cap of 2\,MB, and text indexes on profiles for search. \code{db.ts} calls \code{init()} on every model at start-up so indexes exist before traffic arrives.
+
+\subsubsection{GitHub integration and skill extraction}
+\code{services/github.ts} fetches \emph{all} public repositories through the GraphQL API (languages, topics and dependency manifests in a single request), falls back to REST if no token exists, caches results in MongoDB, refreshes automatically at most every 24 hours and keeps showing the last saved data if GitHub is unreachable. The pure function \code{extractSkills} in the shared package then turns repository data into \emph{suggestions with evidence}:
+
+\begin{lstlisting}[caption={Types returned by skill extraction (\code{extraction.ts}).}]
+export interface Evidence { repo: string; signal: SignalKind; detail: string; }
+export interface Detection {
+  key: string;            // catalogue slug or "topic:<name>"
+  repoCount: number; repos: string[];
+  signals: ('language'|'topic'|'dependency'|'file')[];
+  evidence: Evidence[];
+  codeShare?: number;     // share of all language bytes
+}
+\end{lstlisting}
+
+Signals include GitHub linguist languages, topics, and manifests such as \code{package.json}, \code{requirements.txt}, \code{pom.xml}, \code{go.mod} and \code{Cargo.toml}. A suggestion never becomes a skill until the user confirms it, and a sync never deletes manually added skills. This directly addresses the \emph{low trust in self-reported skills} problem.
+
+\subsubsection{Match engine}
+The engine in \code{packages/shared/src/matching.ts} is rule-based and fully explainable. Each component is a value in $[0,1]$:
+\[
+\text{Score}=100\cdot\frac{\sum_{c\in I} w_c\,v_c}{\sum_{c\in I} w_c},\qquad
+w=\{\text{skill}:0.50,\ \text{interest}:0.20,\ \text{role}:0.15,\ \text{availability}:0.15\}
+\]
+where $I$ is the set of components for which the post provides requirements. Component values are:
+\begin{itemize}
+  \item \textbf{Skill} $=\dfrac{|\text{matched required skills}|}{|\text{required skills}|}$
+  \item \textbf{Interest} $=\dfrac{|\text{shared domains}|}{|\text{project domains}|}$
+  \item \textbf{Role} $=1$ if any open role is among the candidate's preferred roles, else $0$
+  \item \textbf{Availability} $=\min\!\left(\dfrac{\text{candidate hours}}{\text{required hours}},1\right)$
+\end{itemize}
+If a post gives no data for a component, that component is excluded and the remaining weights are rescaled, so the score stays fair. The function also returns matched and missing skills and one human-readable sentence per component.
+
+\begin{lstlisting}[caption={Weight re-normalisation in \code{computeMatch}.}]
+const totalWeight = components.filter(c => c.included)
+                              .reduce((s, c) => s + c.weight, 0);
+let raw = 0;
+for (const c of components) {
+  if (c.included && totalWeight > 0) {
+    c.effectiveWeight = c.weight / totalWeight;
+    raw += c.effectiveWeight * (c.value ?? 0);
+  }
+}
+const score = totalWeight > 0 ? Math.round(clamp01(raw) * 100) : 0;
+\end{lstlisting}
+
+\textbf{Worked example.} A post requires React, Node.js, MongoDB and 10\,h/week. A candidate has React and Node.js and offers 5\,h. Only skill and availability are specified, so effective weights are $0.5/0.65\approx0.77$ and $0.15/0.65\approx0.23$. Score $=100\,(0.77\cdot0.67+0.23\cdot0.5)\approx 63$.
+
+\subsubsection{Team skill-gap analyser}
+\code{analyzeSkillGap} takes the required skills and the confirmed skills of each member, and returns covered/missing skills, coverage percentage, who covers each skill and a status message. The backend then ranks other students against the \emph{missing} skills to suggest whom to invite.
+
+\subsubsection{Team lifecycle with transactions}
+Accepting an application is the most concurrency-sensitive step: two leaders (or two clicks) could fill the last slot at once. \code{services/teams.ts} wraps the update in a MongoDB transaction that re-checks status, deadline, duplicate membership, role slot and team size before writing.
+
+\begin{lstlisting}[caption={Atomic member addition (\code{addMemberTx}, abridged).}]
+await session.withTransaction(async () => {
+  const opp = await Opportunity.findById(oppId).session(session);
+  if (opp.status !== 'open') throw badRequest('No longer accepting members');
+  if (opp.deadline < new Date()) throw badRequest('Deadline has passed');
+  if (await TeamMember.exists({ opportunityId: opp._id, userId }).session(session))
+    throw badRequest('Already a member');
+  const slot = opp.openRoles.find(r => r.role === role);
+  if (!slot || slot.filled >= slot.slots) throw badRequest('Role is full');
+  slot.filled += 1;  opp.memberCount += 1;
+  if (opp.memberCount >= opp.teamSize - 1) opp.status = 'closed';
+  await opp.save({ session });
+  await TeamMember.create([{ opportunityId: opp._id, userId, role }], { session });
+});
+\end{lstlisting}
+
+After commit the code adds the user to the team chat (\code{Conversation}), and if the team became full it rejects remaining pending applications, cancels open invitations and notifies everyone. Posts whose deadline has passed are expired both on read (\code{refreshStatus}) and by a secret-protected cron endpoint (\code{POST /api/internal/cron}, \code{routes/internal.ts}) designed to be called hourly.
+
+\subsubsection{Real-time messaging}
+\code{lib/realtime.ts} authenticates every socket with the same session cookie. Each user joins a private room \code{user:<id>}; conversation rooms are joined only after the server confirms the user is a participant. Helper functions \code{emitToUser} and \code{emitToUsers} let any service push events such as \code{notification:new}, \code{message:new} and \code{team:updated}.
+
+\begin{lstlisting}[caption={Socket authentication and room join (\code{realtime.ts}).}]
+io.use(async (socket, next) => {
+  const token = readCookie(socket.handshake.headers.cookie, SESSION_COOKIE);
+  const found = await userFromToken(token).catch(() => null);
+  if (!found) return next(new Error('unauthorized'));
+  socket.data.userId = String(found.user._id);
+  next();
+});
+socket.on('conversation:join', async (id, ack) => {
+  const conv = await Conversation.findOne({ _id: id, participants: userId });
+  if (!conv) return ack?.(false);   // not a participant: refuse
+  socket.join(`conv:${id}`);  ack?.(true);
+});
+\end{lstlisting}
+
+\subsubsection{Backend API summary}
+\begin{center}
+\begin{tabular}{@{}llp{8.6cm}@{}}
+\toprule
+Router & Handlers & Main responsibility \\
+\midrule
+\code{auth} & 12 & Register, OTP verify, login, Google OAuth, reset/change password \\
+\code{profiles} & 6 & Profile CRUD, avatar upload \\
+\code{github} & 9 & Connect/disconnect, refresh, repositories, skill suggestions \\
+\code{skills} & 5 & Confirm/dismiss/add skills with proficiency \\
+\code{discover} & 2 & Search students ranked by match score \\
+\code{opportunities} & 15 & Create/edit/approve team posts, team page, skill gap \\
+\code{applications} & 8 & Apply, withdraw, accept/reject, invitations \\
+\code{social} & 23 & Connections, blocks, reports, conversations, notifications \\
+\code{admin} & 24 & Stats, moderation queue, users, catalogue, audit log \\
+\code{internal} & 2 & Cron-protected expiry and reminder jobs \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%--------------------------------------------------------------------
+\subsection{Frontend}
+
+\subsubsection{Application shell and routing}
+\code{main.tsx} wraps the app in \code{QueryClientProvider}, \code{BrowserRouter}, a \code{SocketProvider} and an \code{ErrorBoundary}. \code{App.tsx} defines all routes. Every page except the landing and auth screens is loaded with \code{React.lazy}, so the first download stays small. Route guards separate guests, signed-in users and administrators.
+
+\begin{lstlisting}[caption={Lazy-loaded, guarded routes (\code{App.tsx}, abridged).}]
+const Discover = lazy(() => import('./pages/Discover'));
+const Admin    = lazy(() => import('./pages/Admin'));
+<Suspense fallback={<PageLoader />}>
+  <Routes>
+    <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
+    <Route element={<RequireAuth />}>
+      <Route element={<AppShell />}>
+        <Route path="/discover" element={<Discover />} />
+        <Route path="/opportunities/:id/skill-gap" element={<SkillGapPage />} />
+        <Route path="/admin" element={<RequireAuth admin><Admin /></RequireAuth>} />
+      </Route>
+    </Route>
+  </Routes>
+</Suspense>
+\end{lstlisting}
+
+\subsubsection{API client}
+\code{lib/api.ts} is a thin typed wrapper over \code{fetch}. It always uses same-origin credentials (so the httpOnly cookie is sent), converts error responses to an \code{ApiError} with status, code and field-level details, and shows friendly messages for network loss and for 502/503 responses while the free server wakes up.
+
+\begin{lstlisting}[caption={Central request function (\code{api.ts}, abridged).}]
+async function request<T>(method: string, url: string, body?: Body): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${url}`, { method, credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {
+    throw new ApiError(0, 'Could not reach the server.', 'NETWORK');
+  }
+  if (!res.ok) { /* map JSON error to ApiError(status, message, code, details) */ }
+  return json as T;
+}
+export const api = { get, post, put, patch, del };
+\end{lstlisting}
+
+\subsubsection{Server state with TanStack Query}
+All remote data is fetched with \code{useQuery}, with sensible defaults set once in \code{main.tsx}: no retries on 4xx errors, at most two retries otherwise, 15-second stale time and no refetch on window focus. Hooks such as \code{useMe} and \code{useCatalog} expose the current user and the skill/role/interest catalogue with name-lookup helpers, so pages never hard-code labels.
+
+\subsubsection{Real-time integration}
+\code{SocketProvider} in \code{lib/hooks.tsx} opens one Socket.IO connection when a user is signed in and translates server events into cache updates. This is why lists update live without polling.
+
+\begin{lstlisting}[caption={Server events update the client cache (\code{hooks.tsx}).}]
+s.on('message:new', (m: MessageDto) => {
+  qc.setQueryData(['messages', m.conversationId], old =>
+    old && !old.items.some(x => x.id === m.id)
+      ? { ...old, items: [...old.items, m] } : old);   // de-duplicated append
+});
+s.on('notification:new', (n) => {
+  qc.invalidateQueries({ queryKey: ['notifications'] });
+  toast(n.title, { description: n.body });
+});
+s.on('team:updated', () => {
+  qc.invalidateQueries({ queryKey: ['opportunity'] });
+  qc.invalidateQueries({ queryKey: ['team'] });
+});
+\end{lstlisting}
+
+\subsubsection{Pages and what they solve}
+\begin{center}
+\begin{tabular}{@{}p{4.6cm}p{9.6cm}@{}}
+\toprule
+Page(s) & Purpose \\
+\midrule
+\code{Auth}, \code{Landing} & Registration with OTP, login, Google sign-in, password reset \\
+\code{EditProfile}, \code{Profile} & Onboarding, photo compression, profile completeness checklist \\
+\code{Repos}, \code{Skills} & GitHub connection, repositories, confirm or dismiss suggested skills with evidence \\
+\code{Discover} & Filter students by skill, interest, role, college, year, availability; ranked by match \\
+\code{Opportunities}, \code{OpportunityDetail}, \code{OpportunityForm} & Browse, create and apply to team posts; match gauge on each post \\
+\code{ManageApplications}, \code{Applications} & Leader review queue and applicant status tracking \\
+\code{Teams}, \code{TeamPage}, \code{SkillGap} & Team members, team chat, coverage and suggested invitees \\
+\code{Messages}, \code{Notifications}, \code{Connections} & Real-time chat with read receipts, alerts, connection requests \\
+\code{Admin} & Approval queue, reports, users, catalogue, verified domains, audit log \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Reusing the shared package in the browser}
+Vite aliases \code{@pip/shared} to the package source (\code{vite.config.ts}), so components such as the match gauge render the exact result the server computes, with the same zod schemas used for form validation. This avoids drift between client and server rules.
+
+%--------------------------------------------------------------------
+\section{End-to-End Flow}
+\begin{enumerate}[label=\textbf{Step \arabic*.}, leftmargin=*]
+  \item Student registers, receives an OTP by email and verifies (\code{auth} router, Brevo).
+  \item Student connects GitHub; the API fetches repositories and returns skill suggestions with evidence.
+  \item Student confirms skills and sets interests, preferred roles and weekly hours.
+  \item A leader posts a team (event, open roles, required skills, deadline); an admin approves it.
+  \item Other students see the post with a transparent match score and apply for a role.
+  \item The leader accepts; the transactional \code{addMemberTx} adds the member, joins the team chat and auto-closes the post if full.
+  \item Socket events update notifications and chat in real time; the skill-gap page shows what the team still lacks.
+\end{enumerate}
+
+%--------------------------------------------------------------------
+\section{Testing, Quality and Deployment}
+\begin{itemize}
+  \item \textbf{Unit tests} (\code{packages/shared}, 23 cases): match scoring and re-weighting, skill gap, manifest parsers and skill extraction.
+  \item \textbf{Integration tests} (\code{apps/api}, 12 cases with Jest + Supertest): registration and lockout, admin-only access, the full post $\rightarrow$ approve $\rightarrow$ apply $\rightarrow$ accept $\rightarrow$ auto-close flow including concurrent accepts for the last slot, messaging and blocking, and GitHub sync with the GitHub API mocked. They need a MongoDB replica set via \code{MONGODB\_URI\_TEST}.
+  \item \textbf{Deployment:} \code{render.yaml} runs \code{npm ci \&\& npm run build}, starts \code{npm start} and uses \code{/api/health} as health check. Secrets (\code{MONGODB\_URI}, OAuth keys, \code{SESSION\_JWT\_SECRET}, \code{BREVO\_API\_KEY}) are set in the Render dashboard and never committed.
+\end{itemize}
+
+\section{Observations and Limitations}
+\begin{itemize}
+  \item \textbf{Documentation mismatch.} The top-level \code{README.md} still describes an earlier plan (React 19, Vite 8, a mock-data dashboard, an \code{@thapar.edu}-only sign-up and a Kanban workspace). The implemented code in \code{code/} is different: React 18, Vite 6, a full Express API and no Kanban board. This report follows the code. The README and \code{code/README.md} should be reconciled before final submission.
+  \item \textbf{Authorship metadata.} \code{code/README.md} credits a different team (and clone URL) from the one in the project proposal. Since the code was imported in a single commit, the team should update this to avoid confusion during evaluation.
+  \item \textbf{Prototype limits:} the match engine is rule-based and does not learn from outcomes; free hosting causes slow first loads; tests that touch the database require a replica set; the repository contains only the GitHub Pages workflow; the CI and cron workflows mentioned in \code{code/README.md} are not present, so tests and lint are not run automatically.
+  \item \textbf{Suggested next steps:} add a CI job for tests and typecheck, add the planned task board for post-formation coordination, and add pilot metrics (time-to-first-match) from the proposal.
+\end{itemize}
+
+\section{Conclusion}
+The prototype delivers a working, deployable end-to-end loop: verified sign-up, evidence-based skills from GitHub, explainable matching, a transaction-safe team lifecycle, real-time chat and an admin console. The clear split between a typed Express/MongoDB backend, a React/Vite frontend and a shared, unit-tested algorithm package makes the solution easy to extend and to explain.
+
+\end{document}
