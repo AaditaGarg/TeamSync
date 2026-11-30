@@ -1,5 +1,5 @@
 # TeamSync
-
+Render Deployed Link : https://teamsync-g38r.onrender.com/dashboard
 > 🌐 **Live Project Website (GitHub Pages):** [https://AaditaGarg.github.io/TeamSync/](https://AaditaGarg.github.io/TeamSync/)
 
 A software-engineering prototype for cross-college hackathon team formation and project collaboration through a verified, skill-based matchmaking workflow. Students register with institutional email domains, link verifiable GitHub activity, post project requirements, match via a complementary-skill heuristic, and coordinate post-formation tasks in a shared workspace.
